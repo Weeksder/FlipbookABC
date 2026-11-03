@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="flashabc-build" content="396">
+<meta name="flashabc-build" content="410">
 
 <!-- Standalone Home Screen web app (iOS / iPadOS / Android) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1293,6 +1293,10 @@
     /* Same corner gap for Clear (bottom-right) and pencil (bottom-left). */
     #tracingPage {
       --tracing-corner-inset: 16px;
+      --tool-dock: 90px;
+      --tool-dock-icon: 60px;
+      --tool-dock-radius: 20px;
+      --tool-live: 84px;
     }
 
     /* Clear / trash: icon only, hidden until the user has drawn a stroke. */
@@ -1382,15 +1386,17 @@
     #tracingSvgCaseToggle.is-placed { display: block; }
     #tracingPage.worksheet-mode #tracingSvgCaseToggle,
     #tracingPage.svg-pair #tracingSvgCaseToggle,
-    #tracingPage.is-locked #tracingSvgCaseToggle { display: none !important; }
+    #tracingPage.is-locked #tracingSvgCaseToggle,
+    #tracingPage.is-locked #tracingDynBar { display: none !important; }
     #tracingSvgIndex {
       display: none;
       position: absolute;
       left: 50%;
-      top: 4px;
+      top: auto;
+      bottom: 16px;
       transform: translateX(-50%);
       z-index: 56;
-      height: 80px;
+      height: auto;
       align-items: center;
       justify-content: center;
       font: 600 15px Arial, sans-serif;
@@ -1546,182 +1552,112 @@
     #tracingSpeakBtn svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,0.2)); }
     #tracingPage.bg-dark #tracingSpeakBtn svg { stroke: #5a4030; }
 
-    /* Stacked pencil/eraser: active 90px, same 16px corner inset as Clear. */
+    /* Inactive tool: grey square parked in the corner. Active tool sits in the center. */
     #tracingToolToggle {
       position: absolute;
       left: var(--tracing-corner-inset);
       bottom: var(--tracing-corner-inset);
       z-index: 40;
       display: block;
-      width: 114px;
-      height: 114px;
+      width: var(--tool-dock);
+      height: var(--tool-dock);
       background: transparent;
       border: none;
       box-shadow: none;
       overflow: visible;
-      touch-action: none;
+      touch-action: manipulation;
       user-select: none;
       -webkit-user-select: none;
     }
     #tracingToolStack {
       position: relative;
-      width: 114px;
-      height: 114px;
+      width: var(--tool-dock);
+      height: var(--tool-dock);
     }
     .tracing-tool-card {
       position: absolute;
       left: 0;
       bottom: 0;
-      width: 72px;
-      height: 72px;
+      width: var(--tool-dock);
+      height: var(--tool-dock);
       padding: 0;
-      border-radius: 16px;
+      border-radius: var(--tool-dock-radius);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       outline: none;
       -webkit-tap-highlight-color: transparent;
-      transform-origin: bottom left;
-      transition: transform 0.28s cubic-bezier(0.22,0.9,0.3,1),
-                  filter 0.22s ease, opacity 0.22s ease,
-                  box-shadow 0.22s ease, border-color 0.22s ease,
-                  background 0.22s ease;
     }
-    .tracing-tool-card.is-front {
-      z-index: 2;
-      width: 90px;
-      height: 90px;
-      border-radius: 20px;
-      background: linear-gradient(180deg, #fffdf8 0%, #f0e6d6 100%);
-      border: 2px solid #8b6f47;
-      box-shadow: 0 3px 10px rgba(60,45,30,0.22), inset 0 1px 0 rgba(255,255,255,0.9);
-      transform: translate(0, 0) scale(1);
-      filter: none;
-      opacity: 1;
-    }
-    .tracing-tool-card.is-front svg {
-      width: 60px;
-      height: 60px;
-    }
-    .tracing-tool-card.is-back svg {
-      width: 58px;
-      height: 58px;
-    }
-    .tracing-tool-card.is-front::after {
-      content: '';
-      position: absolute;
-      left: 12px;
-      top: 8px;
-      width: 32px;
-      height: 14px;
-      border-radius: 10px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0));
-      pointer-events: none;
-    }
-    .tracing-tool-card.is-back {
-      z-index: 1;
-      width: 72px;
-      height: 72px;
-      border-radius: 16px;
+    #tracingToolToggle .tracing-tool-card {
       background: #e8ddd0;
-      border: 2px solid #d4c4ae;
+      border: 2px solid #cfc3b2;
       box-shadow: none;
-      /* Keep inactive on-screen where it was (20+36 → 16+40) at the same 72px / 0.92 scale */
-      transform: translate(40px, -40px) scale(0.92);
-      filter: grayscale(1) brightness(0.96);
-      opacity: 0.82;
+      filter: grayscale(1) brightness(0.92);
+      opacity: 0.78;
     }
-    .tracing-tool-card.is-front:active {
-      transform: translate(0, 0) scale(0.96);
+    #tracingToolToggle .tracing-tool-card svg {
+      width: var(--tool-dock-icon);
+      height: var(--tool-dock-icon);
     }
-    #tracingToolToggle.is-holding .tracing-tool-card.is-front,
-    #tracingToolToggle.is-dragging .tracing-tool-card.is-front,
-    #tracingToolToggle.is-dragging .tracing-tool-card.is-front:active {
-      transform: translate(0, 0) scale(1.05);
-      box-shadow: 0 8px 18px rgba(60,45,30,0.3);
+    #tracingToolToggle .tracing-tool-card:active {
+      transform: scale(0.94);
     }
-
-    /* Press-and-hold move: 4 wide arrow tips (no tails), pulsing grey. */
-    #tracingToolMoveHint {
+    #tracingToolLive {
       position: absolute;
-      left: 0;
-      bottom: 0;
-      width: 90px;
-      height: 90px;
+      left: calc(var(--tracing-corner-inset) + (var(--tool-dock) - var(--tool-live)) / 2);
+      bottom: calc(var(--tracing-corner-inset) + var(--tool-dock) + 8px);
+      top: auto;
+      width: var(--tool-live);
+      height: var(--tool-live);
+      z-index: 26;
       pointer-events: none;
-      z-index: 8;
-      opacity: 0;
-      visibility: hidden;
+      transform: none;
     }
-    #tracingToolToggle.is-holding #tracingToolMoveHint,
-    #tracingToolToggle.is-dragging #tracingToolMoveHint {
-      opacity: 1;
-      visibility: visible;
+    #tracingToolLive .tracing-tool-card {
+      position: relative;
+      left: auto;
+      bottom: auto;
+      width: var(--tool-live);
+      height: var(--tool-live);
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      cursor: default;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 3px rgba(60,45,30,0.28));
     }
-    .tracing-move-arrow {
-      position: absolute;
-      width: 42px;
-      height: 42px;
-      overflow: visible;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    #tracingToolLive .tracing-tool-card svg {
+      width: var(--tool-live);
+      height: var(--tool-live);
     }
-    .tracing-move-arrow svg {
-      width: 42px;
-      height: 22px;
-      overflow: visible;
+    #tracingToolLive.is-prompting {
+      animation: tracingToolPulse 1.35s ease-in-out infinite;
     }
-    .tracing-move-arrow-e svg { transform: rotate(90deg); }
-    .tracing-move-arrow-s svg { transform: rotate(180deg); }
-    .tracing-move-arrow-w svg { transform: rotate(-90deg); }
-    .tracing-move-arrow polyline {
-      fill: none;
-      stroke: rgba(90, 90, 90, 0.42);
-      stroke-width: 5.5;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    #tracingToolLive.is-follow-draw,
+    #tracingToolLive.is-follow-erase {
+      animation: none;
     }
-    .tracing-move-arrow-n {
-      left: 50%;
-      top: -34px;
-      margin-left: -21px;
-      animation: tracingMovePulseN 1.05s ease-in-out infinite;
+    #tracingToolLive.is-follow-draw { transform: translate(0, -100%); }
+    #tracingToolLive.is-follow-erase { transform: translate(-100%, -100%); }
+    #tracingToolLive.is-follow-draw.is-prompting {
+      animation: tracingToolPulseDraw 1.35s ease-in-out infinite;
     }
-    .tracing-move-arrow-s {
-      left: 50%;
-      bottom: -34px;
-      margin-left: -21px;
-      animation: tracingMovePulseS 1.05s ease-in-out infinite;
+    #tracingToolLive.is-follow-erase.is-prompting {
+      animation: tracingToolPulseErase 1.35s ease-in-out infinite;
     }
-    .tracing-move-arrow-e {
-      right: -34px;
-      top: 50%;
-      margin-top: -21px;
-      animation: tracingMovePulseE 1.05s ease-in-out infinite;
+    @keyframes tracingToolPulse {
+      0%, 100% { transform: scale(0.94); }
+      50%      { transform: scale(1.08); }
     }
-    .tracing-move-arrow-w {
-      left: -34px;
-      top: 50%;
-      margin-top: -21px;
-      animation: tracingMovePulseW 1.05s ease-in-out infinite;
+    @keyframes tracingToolPulseDraw {
+      0%, 100% { transform: translate(0, -100%) scale(0.94); }
+      50%      { transform: translate(0, -100%) scale(1.08); }
     }
-    @keyframes tracingMovePulseN {
-      0%, 100% { opacity: 0.28; transform: translateY(0); }
-      50%      { opacity: 0.72; transform: translateY(-6px); }
-    }
-    @keyframes tracingMovePulseS {
-      0%, 100% { opacity: 0.28; transform: translateY(0); }
-      50%      { opacity: 0.72; transform: translateY(6px); }
-    }
-    @keyframes tracingMovePulseE {
-      0%, 100% { opacity: 0.28; transform: translateY(0); }
-      50%      { opacity: 0.72; transform: translateY(0) translateX(6px); }
-    }
-    @keyframes tracingMovePulseW {
-      0%, 100% { opacity: 0.28; transform: translateY(0); }
-      50%      { opacity: 0.72; transform: translateY(0) translateX(-6px); }
+    @keyframes tracingToolPulseErase {
+      0%, 100% { transform: translate(-100%, -100%) scale(0.94); }
+      50%      { transform: translate(-100%, -100%) scale(1.08); }
     }
 
 
@@ -1819,6 +1755,7 @@
     #tracingPage.worksheet-mode #tracingCanvas,
     #tracingPage.worksheet-mode #tracingSpeakBtn,
     #tracingPage.worksheet-mode #tracingToolToggle,
+    #tracingPage.worksheet-mode #tracingToolLive,
     #tracingPage.worksheet-mode #tracingClearBtn,
     #tracingPage.worksheet-mode #tracingLockBtn,
     #tracingPage.worksheet-mode #tracingSvgCaseToggle,
@@ -2144,14 +2081,121 @@
       #tracingPage.letter-sheet #tracingLetterHead,
       #tracingPage.letter-sheet-b #tracingLetterHeadB { display: flex !important; }
     }
+    /* SVG full screen hides the tab bar so the tracing guide can use that height. */
+    #tracingPage.svg-fullscreen #tracingTabBar { display: none !important; }
+    #tracingSvgFullBtn.is-on { background: #8b6f47; color: #fff; }
+    #tracingSvgFullBtn.is-on svg { stroke: #fff; }
+
+    /* SVG only: gear circle that opens into a capsule over the tracing region. */
+    #tracingDynBar {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      z-index: 58;
+      display: none;
+      align-items: center;
+      box-sizing: border-box;
+      width: 54px;
+      height: 54px;
+      padding: 4px;
+      border-radius: 27px;
+      background: rgba(255, 251, 245, 0.9);
+      border: 1.5px solid rgba(139, 111, 71, 0.28);
+      box-shadow: 0 8px 22px rgba(60, 40, 20, 0.16);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transform: translateX(-50%);
+      max-width: calc(100% - 20px);
+      overflow: hidden;
+      transition: width 0.32s cubic-bezier(0.22, 0.9, 0.28, 1), height 0.32s cubic-bezier(0.22, 0.9, 0.28, 1);
+    }
+    #tracingDynBar.is-open {
+      width: max-content;
+      height: 72px;
+      padding: 6px;
+      border-radius: 36px;
+    }
+    #tracingDynGear {
+      width: 46px;
+      height: 46px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #8b6f47;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #tracingDynBar.is-open #tracingDynGear {
+      width: 60px;
+      height: 60px;
+      background: rgba(139, 111, 71, 0.14);
+    }
+    #tracingDynBar.is-open #tracingDynGear svg { width: 32px; height: 32px; }
+    #tracingDynGear:active { transform: scale(0.94); }
+    #tracingDynTools {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      min-width: 0;
+      max-width: 0;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition: max-width 0.34s cubic-bezier(0.22, 0.9, 0.28, 1), opacity 0.2s ease;
+    }
+    #tracingDynBar.is-open #tracingDynTools {
+      max-width: 520px;
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #tracingDynTools > button {
+      height: 40px !important;
+      min-width: 40px;
+      border: none !important;
+      border-radius: 20px !important;
+      background: transparent;
+      color: #6a5340;
+      padding: 0 10px !important;
+      box-shadow: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    #tracingDynBar.is-open #tracingDynTools > button {
+      height: 56px !important;
+      min-width: 56px;
+      border-radius: 28px !important;
+      padding: 0 14px !important;
+      font-size: 1.05rem;
+    }
+    #tracingDynBar.is-open #tracingDynTools > button svg { width: 28px; height: 28px; }
+    #tracingDynBar.is-open #tracingWheelWrap,
+    #tracingDynBar.is-open #tracingUndoBtn {
+      font-size: 1.5rem !important;
+    }
+    #tracingDynTools > button.is-on,
+    #tracingDynTools > button:active,
+    #tracingWheelWrap.is-on,
+    #tracingUndoBtn:active {
+      background: #8b6f47 !important;
+      color: #fff !important;
+    }
+    #tracingDynTools > button.is-on svg,
+    #tracingDynTools > button:active svg,
+    #tracingWheelWrap.is-on svg,
+    #tracingUndoBtn:active svg { stroke: #fff !important; }
   </style>
 
   <!-- ── Letter Tracing Page ── -->
   <div id="tracingPage" style="display:none;position:fixed;inset:0;z-index:50000;background:#fdf8f0;flex-direction:column;overflow:hidden;">
-    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 386</div>
+    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 410</div>
 
     <!-- Single combined header row: back | centred tabs | controls -->
-    <div style="display:flex;align-items:flex-end;padding:8px 12px 0;background:#8b6f47;flex-shrink:0;">
+    <div id="tracingTabBar" style="display:flex;align-items:flex-end;padding:8px 12px 0;background:#8b6f47;flex-shrink:0;">
 
       <!-- Back button — rectangular, inside brown bar -->
       <button onclick="closeTracingPage()" style="
@@ -2194,8 +2238,8 @@
 
     </div>
 
-    <!-- Toolbar: word input + select (sits flush below active tab) -->
-    <div style="padding:7px 12px 6px;background:#f5ece0;border-bottom:1px solid #e0d0b8;flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <!-- DIY and Worksheet keep this bar. SVG hides it and uses the gear capsule. -->
+    <div id="tracingToolBar" style="padding:7px 12px 6px;background:#f5ece0;border-bottom:1px solid #e0d0b8;flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
       <!-- Quick single-word input -->
       <div id="worksheetSheetSwitch"></div>
       <label id="tracingWordLabel" style="font-size:0.78rem;font-weight:700;color:#8b6f47;white-space:nowrap;">Word:</label>
@@ -2215,15 +2259,26 @@
       <!-- + | Select | aa — grouped together right after Word field -->
       <button id="tracingAddWordsBtn" onclick="openManualWordPanel()" title="Manual Word List" style="background:transparent;border:2px solid #8b6f47;color:#8b6f47;font-size:1rem;font-weight:700;padding:5px 11px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;min-width:34px;height:34px;line-height:1;">+</button>
 
-      <button id="tracingWheelWrap" onclick="openScrollWheel()" style="cursor:pointer;background:transparent;border:2px solid #8b6f47;color:#8b6f47;font-size:0.78rem;font-weight:700;padding:5px 11px;border-radius:8px;user-select:none;height:34px;min-width:88px;">Select</button>
+      <button id="tracingWheelWrap" type="button" onclick="openScrollWheel()" style="cursor:pointer;background:transparent;border:2px solid #8b6f47;color:#8b6f47;font-size:1.05rem;font-weight:700;padding:5px 11px;border-radius:8px;user-select:none;height:34px;min-width:88px;">Select</button>
+      <span id="tracingWheelWrapHome" style="display:none;"></span>
 
-      <!-- Shuffle button for Alphabet (beside Select, hidden in DIY) -->
-      <button id="tracingShuffleAlpha" onclick="toggleTracingShuffle()" title="Shuffle" style="display:none;background:transparent;border:2px solid #8b6f47;color:#8b6f47;padding:5px 8px;border-radius:8px;cursor:pointer;height:34px;display:none;align-items:center;justify-content:center;">
+      <button id="tracingSvgFullBtn" type="button" onclick="toggleSvgFullscreen()" title="Full screen" aria-label="Full screen" aria-pressed="false" style="display:none;background:transparent;border:2px solid #8b6f47;color:#8b6f47;padding:5px 8px;border-radius:8px;cursor:pointer;height:34px;align-items:center;justify-content:center;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="4 9 4 4 9 4"/>
+          <polyline points="20 9 20 4 15 4"/>
+          <polyline points="4 15 4 20 9 20"/>
+          <polyline points="20 15 20 20 15 20"/>
+        </svg>
+      </button>
+      <span id="tracingSvgFullBtnHome" style="display:none;"></span>
+
+      <button id="tracingShuffleAlpha" type="button" onclick="toggleTracingShuffle()" title="Shuffle" style="display:none;background:transparent;border:2px solid #8b6f47;color:#8b6f47;padding:5px 8px;border-radius:8px;cursor:pointer;height:34px;align-items:center;justify-content:center;">
         <svg id="shuffleIconAlpha" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8b6f47" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
           <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
         </svg>
       </button>
+      <span id="tracingShuffleAlphaHome" style="display:none;"></span>
 
       <button id="tracingCaseBtn" onclick="cycleTracingCase()" style="background:transparent;border:2px solid #8b6f47;color:#8b6f47;font-size:0.78rem;font-weight:700;padding:5px 11px;border-radius:8px;cursor:pointer;min-width:34px;height:34px;">aa</button>
       <button id="tracingTtsToggle" type="button" onclick="toggleTracingTts()" title="Text to speech" aria-label="Text to speech" aria-pressed="false">
@@ -2235,22 +2290,23 @@
           <line x1="8.1" y1="21.5" x2="15.9" y2="21.5"/>
         </svg>
       </button>
+      <span id="tracingTtsToggleHome" style="display:none;"></span>
 
-      <!-- Shuffle button for DIY (beside aa, hidden in Alphabet) -->
-      <button id="tracingShuffleDIY" onclick="toggleTracingShuffle()" title="Shuffle" style="background:transparent;border:2px solid #8b6f47;color:#8b6f47;padding:5px 8px;border-radius:8px;cursor:pointer;height:34px;display:flex;align-items:center;justify-content:center;">
+      <button id="tracingShuffleDIY" type="button" onclick="toggleTracingShuffle()" title="Shuffle" style="display:none;background:transparent;border:2px solid #8b6f47;color:#8b6f47;padding:5px 8px;border-radius:8px;cursor:pointer;height:34px;align-items:center;justify-content:center;">
         <svg id="shuffleIconDIY" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8b6f47" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
           <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
         </svg>
       </button>
 
-      <!-- Undo (hidden until something drawn); Clear is the bottom-right brush -->
-      <button id="tracingUndoBtn" onclick="undoTracing()" title="Undo last stroke" style="display:none;background:#e4eefc;border:2px solid #5b8fd6;color:#2c5aa0;font-size:0.78rem;font-weight:700;padding:5px 11px;border-radius:8px;cursor:pointer;align-items:center;gap:4px;height:34px;">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2c5aa0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;">
+      <button id="tracingUndoBtn" type="button" onclick="undoTracing()" title="Undo last stroke" style="display:none;background:#e4eefc;border:2px solid #5b8fd6;color:#2c5aa0;font-size:1.05rem;font-weight:700;padding:5px 11px;border-radius:8px;cursor:pointer;align-items:center;gap:4px;height:34px;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2c5aa0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M9 14L4 9l5-5"/>
           <path d="M4 9h10.5a5.5 5.5 0 1 1 0 11H11"/>
-        </svg>Undo
+        </svg>
+        Undo
       </button>
+      <span id="tracingUndoBtnHome" style="display:none;"></span>
 
       <!-- Spacer -->
       <div style="flex:1;"></div>
@@ -2306,6 +2362,15 @@
 
     <!-- Notebook lines area -->
     <div id="tracingNotebook" style="flex:1;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;padding:10px 6px;">
+      <div id="tracingDynBar">
+        <button id="tracingDynGear" type="button" onclick="toggleTracingDynBar(event)" title="Tools" aria-label="Tools" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <div id="tracingDynTools"></div>
+      </div>
       <div id="tracingWorksheetWrap">
         <canvas id="tracingWorksheetInk" aria-hidden="true"></canvas>
         <div id="tracingWorksheetSheet">
@@ -3110,16 +3175,10 @@
         </svg>
       </div>
 
-      <!-- Tool picker — stacked cards: tap to swap, press-and-hold to move -->
-      <div id="tracingToolToggle" title="Tap to switch · hold to move">
-        <div id="tracingToolMoveHint">
-          <div class="tracing-move-arrow tracing-move-arrow-n"><svg viewBox="0 0 44 22" aria-hidden="true"><polyline points="5 17 22 5 39 17"/></svg></div>
-          <div class="tracing-move-arrow tracing-move-arrow-e"><svg viewBox="0 0 44 22" aria-hidden="true"><polyline points="5 17 22 5 39 17"/></svg></div>
-          <div class="tracing-move-arrow tracing-move-arrow-s"><svg viewBox="0 0 44 22" aria-hidden="true"><polyline points="5 17 22 5 39 17"/></svg></div>
-          <div class="tracing-move-arrow tracing-move-arrow-w"><svg viewBox="0 0 44 22" aria-hidden="true"><polyline points="5 17 22 5 39 17"/></svg></div>
-        </div>
+      <!-- Inactive tool stays in the corner. The active tool is moved to #tracingToolLive. -->
+      <div id="tracingToolToggle" title="Switch tool">
         <div id="tracingToolStack">
-          <button id="tracingToolErase" class="tracing-tool-card is-back" type="button" title="Switch tool" aria-label="Eraser">
+          <button id="tracingToolErase" class="tracing-tool-card is-back" type="button" onclick="setTracingTool('erase')" title="Eraser" aria-label="Switch to eraser" aria-pressed="false">
             <svg width="58" height="58" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <g transform="rotate(-45 22 22)">
                 <rect x="10" y="8" width="24" height="20" rx="3" fill="#a8d8f0" stroke="#2b2b2b" stroke-width="1.5"/>
@@ -3128,7 +3187,7 @@
               </g>
             </svg>
           </button>
-          <button id="tracingToolDraw" class="tracing-tool-card is-front" type="button" title="Switch tool" aria-label="Pencil">
+          <button id="tracingToolDraw" class="tracing-tool-card is-front" type="button" onclick="setTracingTool('draw')" title="Pencil" aria-label="Pencil" aria-pressed="true">
             <svg width="58" height="58" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <g transform="rotate(45 22 22)">
                 <rect x="14" y="5" width="16" height="5" rx="1" fill="#f4a0a0" stroke="#2b2b2b" stroke-width="1.5"/>
@@ -3142,6 +3201,7 @@
           </button>
         </div>
       </div><!-- end tracingToolToggle -->
+      <div id="tracingToolLive" aria-hidden="true"></div>
 
     </div><!-- end tracingNotebook -->
 
@@ -4732,7 +4792,7 @@
       '#666666', // Gray
     ];
     // Build stamp — check Settings/About or window.FLASHABC_BUILD if Safari looks stale
-    const FLASHABC_BUILD = '396';
+    const FLASHABC_BUILD = '410';
     window.FLASHABC_BUILD = FLASHABC_BUILD;
     // Alphabet tab highlighter width (fixed)
     const TRACING_STROKE_WIDTH = 54;
@@ -4853,7 +4913,7 @@
       if (!page) return false;
       // Real device rotation only. Do not spin a portrait page into landscape.
       if (page.classList.contains('svg-double-land')) page.classList.remove('svg-double-land');
-      const wantPair = tracingMode === 'svg' && window.innerWidth > window.innerHeight;
+      const wantPair = tracingMode === 'svg' && deviceIsLandscape();
       const changed = tracingSvgDouble !== wantPair;
       tracingSvgDouble = wantPair;
       page.classList.toggle('svg-pair', wantPair);
@@ -5190,20 +5250,28 @@
         lockBtn.setAttribute('aria-pressed', tracingLocked ? 'true' : 'false');
       }
       if (tracingLocked) {
+        const bar = document.getElementById('tracingDynBar');
+        if (bar) bar.classList.remove('is-open');
+        const gear = document.getElementById('tracingDynGear');
+        if (gear) gear.setAttribute('aria-expanded', 'false');
+        const wasDrawing = tracingDrawing;
         tracingDrawing = false;
         tracingCurrentStroke = null;
         tracingDrawTouchId = null;
         const cursor = document.getElementById('tracingCursor');
         if (cursor) cursor.style.display = 'none';
+        if (wasDrawing && typeof markTracingToolRest === 'function') markTracingToolRest();
       }
     }
 
     function resetTracingPointerState() {
+      const wasDrawing = tracingDrawing;
       tracingDrawing = false;
       tracingDrawTouchId = null;
       tracingCurrentStroke = null;
       const cursor = document.getElementById('tracingCursor');
       if (cursor) cursor.style.display = 'none';
+      if (wasDrawing && typeof markTracingToolRest === 'function') markTracingToolRest();
     }
     window.resetTracingPointerState = resetTracingPointerState;
 
@@ -5300,8 +5368,9 @@
       const lockBtn = document.getElementById('tracingLockBtn');
       if (!page || !notebook || !lockBtn) return;
       if (page.style.display === 'none') return;
+      // Same 16px corner gap as the tool squares.
       const insetX = 16;
-      const insetY = 4;
+      const insetY = 16;
       if (page.classList.contains('svg-double-land')) {
         if (notebook.clientWidth < 20 || notebook.clientHeight < 20) return;
         lockBtn.style.top = Math.max(0, notebook.offsetTop + insetY) + 'px';
@@ -5339,7 +5408,7 @@
         positionTracingSvgIndex();
         return;
       }
-      let lockTop = 4;
+      let lockTop = 16;
       if (lockBtn && lockBtn.style.top) {
         const n = parseFloat(lockBtn.style.top);
         if (!isNaN(n)) lockTop = n;
@@ -5373,7 +5442,6 @@
     function positionTracingSvgIndex() {
       const page = document.getElementById('tracingPage');
       const el = document.getElementById('tracingSvgIndex');
-      const lockBtn = document.getElementById('tracingLockBtn');
       if (!page || !el) return;
       const show = tracingMode === 'svg' && page.style.display !== 'none';
       if (!show) {
@@ -5382,18 +5450,73 @@
         return;
       }
       updateTracingSvgIndex();
-      let top = 4;
-      if (lockBtn && lockBtn.style.top) {
-        const n = parseFloat(lockBtn.style.top);
-        if (!isNaN(n)) top = n;
-      }
-      el.style.top = top + 'px';
+      el.style.top = 'auto';
+      el.style.bottom = '16px';
       el.style.left = '50%';
       el.style.right = 'auto';
       el.style.transform = 'translateX(-50%)';
       el.style.display = 'flex';
       el.classList.add('is-placed');
     }
+    function toggleTracingDynBar(ev) {
+      if (ev) ev.stopPropagation();
+      const bar = document.getElementById('tracingDynBar');
+      if (!bar) return;
+      const open = !bar.classList.contains('is-open');
+      bar.classList.toggle('is-open', open);
+      const gear = document.getElementById('tracingDynGear');
+      if (gear) gear.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    // iPad sends touchstart, then pointerdown, then mousedown for one tap.
+    // Closing on the first event is not enough: the later ones still start a stroke.
+    (function bindTracingDynBarOutside() {
+      let swallow = false;
+      let timer = 0;
+      function stopEvent(e) {
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      }
+      function armSwallow() {
+        swallow = true;
+        clearTimeout(timer);
+        timer = setTimeout(function () { swallow = false; }, 700);
+      }
+      function clearSwallow() {
+        swallow = false;
+        clearTimeout(timer);
+      }
+      function outsideDown(e) {
+        const bar = document.getElementById('tracingDynBar');
+        const open = !!(bar && bar.classList.contains('is-open'));
+        if (!open && !swallow) return;
+        if (open && e.target && bar.contains(e.target)) return;
+        stopEvent(e);
+        armSwallow();
+        if (!open) return;
+        bar.classList.remove('is-open');
+        const gear = document.getElementById('tracingDynGear');
+        if (gear) gear.setAttribute('aria-expanded', 'false');
+      }
+      function outsideMove(e) {
+        if (!swallow) return;
+        stopEvent(e);
+      }
+      function outsideUp(e) {
+        if (!swallow) return;
+        stopEvent(e);
+        clearSwallow();
+      }
+      window.addEventListener('pointerdown', outsideDown, true);
+      window.addEventListener('mousedown', outsideDown, true);
+      window.addEventListener('touchstart', outsideDown, { capture: true, passive: false });
+      window.addEventListener('pointermove', outsideMove, true);
+      window.addEventListener('pointerup', outsideUp, true);
+      window.addEventListener('mouseup', outsideUp, true);
+      window.addEventListener('touchend', outsideUp, { capture: true, passive: false });
+      window.addEventListener('pointercancel', clearSwallow, true);
+      window.addEventListener('touchcancel', clearSwallow, { capture: true, passive: false });
+    })();
     window.positionTracingLockBtn = positionTracingLockBtn;
     window.positionTracingSvgCaseToggle = positionTracingSvgCaseToggle;
 
@@ -5751,11 +5874,25 @@
       if (tracingMode === 'worksheet' && typeof isIosPrint === 'function' && isIosPrint()) prepareWorksheetPrintPdf();
     }
 
+    function deviceIsLandscape() {
+      // matchMedia tracks the live viewport. On iPad, window.orientation can
+      // stay at 90 after the screen is locked and unlocked in portrait.
+      if (window.matchMedia) {
+        try {
+          const mq = window.matchMedia('(orientation: landscape)');
+          if (mq && mq.media !== 'not all') return !!mq.matches;
+        } catch (e) {}
+      }
+      const vv = window.visualViewport;
+      const w = (vv && vv.width) || window.innerWidth || 0;
+      const h = (vv && vv.height) || window.innerHeight || 0;
+      if (w > 0 && h > 0 && Math.abs(w - h) > 24) return w > h;
+      if (typeof window.orientation === 'number') return Math.abs(window.orientation) === 90;
+      return w > h;
+    }
+
     function customDeviceIsLandscape() {
-      const ua = navigator.userAgent || '';
-      const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      if (ios && typeof window.orientation === 'number') return Math.abs(window.orientation) === 90;
-      return window.innerWidth > window.innerHeight;
+      return deviceIsLandscape();
     }
 
     function customLineLeft() {
@@ -6773,6 +6910,7 @@
 
       drawTracingPage();
       wireTracingEvents(canvas);
+      if (typeof applyTracingToolScale === 'function') applyTracingToolScale();
       if (typeof window.positionTracingLockBtn === 'function') {
         window.positionTracingLockBtn();
         setTimeout(window.positionTracingLockBtn, 40);
@@ -6786,6 +6924,77 @@
       } else if (typeof window.clampTracingToolToggle === 'function') {
         setTimeout(window.clampTracingToolToggle, 30);
       }
+    }
+
+    // Grow or shrink the tracing canvas without throwing away the current strokes.
+    function resizeTracingSurfaceKeepInk() {
+      const canvas = document.getElementById('tracingCanvas');
+      if (!canvas || !tracingCtx) {
+        setupTracingCanvas();
+        return;
+      }
+      const dpr = window.devicePixelRatio || 1;
+      const oldW = canvas.width / dpr;
+      const oldH = canvas.height / dpr;
+      const keep = tracingStrokes.map(function (s) {
+        return {
+          color: s.color,
+          points: (s.points || []).map(function (p) { return { x: p.x, y: p.y }; })
+        };
+      });
+      // The canvas height is part of the notebook. Clear it so the flex row
+      // can shrink before the new size is measured.
+      canvas.style.width = '0px';
+      canvas.style.height = '0px';
+      setupTracingCanvas();
+      if (!(oldW > 40 && oldH > 40)) return;
+      const newW = canvas.width / dpr;
+      const newH = canvas.height / dpr;
+      const sx = newW / oldW;
+      const sy = newH / oldH;
+      tracingStrokes = keep.map(function (s) {
+        return {
+          color: s.color,
+          points: s.points.map(function (p) {
+            return {
+              x: (p.x - oldW / 2) * sx + newW / 2,
+              y: (p.y - oldH / 2) * sy + newH / 2
+            };
+          })
+        };
+      });
+      tracingCurrentStroke = null;
+      if (tracingStrokes.length && typeof presentTracingInk === 'function') presentTracingInk();
+      if (typeof updateTracingStrokeButtons === 'function') updateTracingStrokeButtons();
+    }
+
+    let svgFullscreen = false;
+    function applySvgFullscreen() {
+      const page = document.getElementById('tracingPage');
+      const btn = document.getElementById('tracingSvgFullBtn');
+      const on = !!(svgFullscreen && tracingMode === 'svg');
+      const was = !!(page && page.classList.contains('svg-fullscreen'));
+      if (page) page.classList.toggle('svg-fullscreen', on);
+      if (btn) {
+        btn.style.display = tracingMode === 'svg' ? 'flex' : 'none';
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.title = on ? 'Show tabs' : 'Full screen';
+        btn.setAttribute('aria-label', on ? 'Show tabs' : 'Full screen');
+      }
+      if (page && page.style.display !== 'none' && was !== on) {
+        const refit = function () {
+          if (tracingMode === 'worksheet' && typeof layoutTracingWorksheet === 'function') layoutTracingWorksheet();
+          else resizeTracingSurfaceKeepInk();
+        };
+        requestAnimationFrame(function () { requestAnimationFrame(refit); });
+        setTimeout(refit, 60);
+      }
+    }
+    function toggleSvgFullscreen() {
+      if (tracingMode !== 'svg') return;
+      svgFullscreen = !svgFullscreen;
+      applySvgFullscreen();
     }
 
     // Four-line notebook ruling matching reference image:
@@ -7529,18 +7738,8 @@
 
       function showCursor(x, y, isTouch) {
         const cursor = document.getElementById('tracingCursor');
-        if (!cursor) return;
-        cursor.style.display = '';
-        cursor.style.left = x + 'px';
-        cursor.style.top  = y + 'px';
-        const isErase = tracingToolMode === 'erase';
-        if (isErase) {
-          // Eraser: bottom-right corner at contact point
-          cursor.style.transform = 'translate(-100%, -100%)';
-        } else {
-          // Pencil: bottom-left corner at contact point
-          cursor.style.transform = 'translate(0px, -100%)';
-        }
+        if (cursor) cursor.style.display = 'none';
+        if (typeof moveTracingToolToPoint === 'function') moveTracingToolToPoint(x, y);
       }
 
       function hideCursor() {
@@ -7572,6 +7771,7 @@
           }
           tracingDrawTouchId = t.identifier;
           tracingDrawing = true;
+          if (typeof markTracingToolBusy === 'function') markTracingToolBusy();
           const p = getPosFromClient(t.clientX, t.clientY);
           tracingLastX = p.x; tracingLastY = p.y;
           pickColorForPosition(p.x);
@@ -7587,6 +7787,7 @@
           return;
         }
         tracingDrawing = true;
+        if (typeof markTracingToolBusy === 'function') markTracingToolBusy();
         const p = getPosFromClient(src.clientX, src.clientY);
         tracingLastX = p.x; tracingLastY = p.y;
         pickColorForPosition(p.x);
@@ -7663,11 +7864,114 @@
       // Kept as a no-op so older call sites stay safe after the stacked-card redesign.
     }
 
+    let tracingToolIdleTimer = null;
+    const TRACING_TOOL_IDLE_MS = 10000;
+
+    function tracingToolLiveEl() {
+      return document.getElementById('tracingToolLive');
+    }
+
+    function tracingToolIsIphone() {
+      return /iPhone|iPod/.test(navigator.userAgent || '');
+    }
+
+    function applyTracingToolScale() {
+      const page = document.getElementById('tracingPage');
+      if (!page) return;
+      page.style.removeProperty('--tool-dock');
+      page.style.removeProperty('--tool-dock-icon');
+      page.style.removeProperty('--tool-dock-radius');
+      if (tracingToolIsIphone()) {
+        page.style.removeProperty('--tool-live');
+        return;
+      }
+      const shortSide = Math.min(window.innerWidth || 0, window.innerHeight || 0);
+      let live = Math.round(shortSide * 0.12);
+      if (live < 84) live = 84;
+      if (live > 110) live = 110;
+      page.style.setProperty('--tool-live', live + 'px');
+    }
+
+    function placeTracingToolHome() {
+      const live = tracingToolLiveEl();
+      if (!live) return;
+      live.classList.remove('is-follow-draw', 'is-follow-erase');
+      live.style.left = '';
+      live.style.top = '';
+      live.style.bottom = '';
+    }
+
+    function moveTracingToolToPoint(canvasX, canvasY) {
+      const live = tracingToolLiveEl();
+      const canvas = document.getElementById('tracingCanvas');
+      const notebook = document.getElementById('tracingNotebook');
+      if (!live || !canvas || !notebook) return;
+      const cr = canvas.getBoundingClientRect();
+      const nr = notebook.getBoundingClientRect();
+      const page = document.getElementById('tracingPage');
+      let left = (cr.left - nr.left) + canvasX;
+      let top = (cr.top - nr.top) + canvasY;
+      if (page && page.classList.contains('svg-double-land') && cr.width > 1 && cr.height > 1) {
+        const clientY = cr.top + canvasX * (cr.height / (canvas.clientWidth || cr.height));
+        const clientX = cr.right - canvasY * (cr.width / (canvas.clientHeight || cr.width));
+        left = clientX - nr.left;
+        top = clientY - nr.top;
+      }
+      const erase = tracingToolMode === 'erase';
+      live.classList.toggle('is-follow-erase', erase);
+      live.classList.toggle('is-follow-draw', !erase);
+      live.style.left = left + 'px';
+      live.style.top = top + 'px';
+      live.style.bottom = 'auto';
+    }
+
+    function setTracingToolPrompt(on) {
+      const live = tracingToolLiveEl();
+      if (live) live.classList.toggle('is-prompting', !!on);
+    }
+
+    function markTracingToolBusy() {
+      if (tracingToolIdleTimer) {
+        clearTimeout(tracingToolIdleTimer);
+        tracingToolIdleTimer = null;
+      }
+      setTracingToolPrompt(false);
+    }
+
+    function markTracingToolRest() {
+      if (tracingToolIdleTimer) clearTimeout(tracingToolIdleTimer);
+      setTracingToolPrompt(false);
+      tracingToolIdleTimer = setTimeout(function () {
+        tracingToolIdleTimer = null;
+        const page = document.getElementById('tracingPage');
+        if (!page || page.style.display === 'none') return;
+        if (page.classList.contains('worksheet-mode')) return;
+        if (tracingDrawing) return;
+        setTracingToolPrompt(true);
+      }, TRACING_TOOL_IDLE_MS);
+    }
+
+    function promptTracingToolNow() {
+      if (tracingToolIdleTimer) {
+        clearTimeout(tracingToolIdleTimer);
+        tracingToolIdleTimer = null;
+      }
+      const page = document.getElementById('tracingPage');
+      if (page && page.classList.contains('worksheet-mode')) {
+        setTracingToolPrompt(false);
+        return;
+      }
+      placeTracingToolHome();
+      setTracingToolPrompt(true);
+    }
+
     function setTracingTool(mode) {
       tracingToolMode = mode === 'erase' ? 'erase' : 'draw';
       const drawBtn  = document.getElementById('tracingToolDraw');
       const eraseBtn = document.getElementById('tracingToolErase');
-      if (drawBtn && eraseBtn) {
+      const live = tracingToolLiveEl();
+      const dock = document.getElementById('tracingToolStack');
+      if (drawBtn && eraseBtn && live && dock) {
         const front = tracingToolMode === 'draw' ? drawBtn : eraseBtn;
         const back  = tracingToolMode === 'draw' ? eraseBtn : drawBtn;
         front.classList.add('is-front');
@@ -7676,11 +7980,25 @@
         back.classList.remove('is-front');
         front.setAttribute('aria-pressed', 'true');
         back.setAttribute('aria-pressed', 'false');
+        if (tracingToolMode === 'draw') {
+          front.title = 'Pencil';
+          front.setAttribute('aria-label', 'Pencil');
+          back.title = 'Eraser';
+          back.setAttribute('aria-label', 'Switch to eraser');
+        } else {
+          front.title = 'Eraser';
+          front.setAttribute('aria-label', 'Eraser');
+          back.title = 'Pencil';
+          back.setAttribute('aria-label', 'Switch to pencil');
+        }
+        if (front.parentNode !== live) live.appendChild(front);
+        if (back.parentNode !== dock) dock.appendChild(back);
       }
       const cDraw  = document.getElementById('cursorIconDraw');
       const cErase = document.getElementById('cursorIconErase');
       if (cDraw)  cDraw.style.display  = tracingToolMode === 'draw'  ? '' : 'none';
       if (cErase) cErase.style.display = tracingToolMode === 'erase' ? '' : 'none';
+      promptTracingToolNow();
     }
 
     (function initTracingToolStack() {
@@ -7689,6 +8007,8 @@
         if (origOpen) origOpen.apply(this, arguments);
         setTimeout(function() { setTracingTool(tracingToolMode || 'draw'); }, 100);
       };
+      applyTracingToolScale();
+      setTracingTool(tracingToolMode || 'draw');
     })();
 
     // Continuous Freeform-style highlighter strokes (one path = one alpha, no bead circles)
@@ -8827,7 +9147,29 @@
       setTimeout(function() { window.print(); }, 80);
     }
 
+    var TRACING_CAPSULE_IDS = ['tracingWheelWrap', 'tracingSvgFullBtn', 'tracingShuffleAlpha', 'tracingTtsToggle', 'tracingUndoBtn'];
+    function placeTracingCapsule(active) {
+      const tools = document.getElementById('tracingDynTools');
+      const dyn = document.getElementById('tracingDynBar');
+      const svg = active === 'svg';
+      TRACING_CAPSULE_IDS.forEach(function (id) {
+        const el = document.getElementById(id);
+        const home = document.getElementById(id + 'Home');
+        if (!el) return;
+        if (svg) {
+          if (tools && el.parentNode !== tools) tools.appendChild(el);
+        } else if (home && home.parentNode) {
+          home.parentNode.insertBefore(el, home);
+        }
+      });
+      if (dyn) {
+        dyn.style.display = svg ? 'flex' : 'none';
+        if (!svg) dyn.classList.remove('is-open');
+      }
+    }
+
     function updateTracingModeButtons(active) {
+      placeTracingCapsule(active);
       const manBtn  = document.getElementById('manualModeBtn');
       const svgBtn  = document.getElementById('svgModeBtn');
       const wsBtn   = document.getElementById('worksheetModeBtn');
@@ -8850,6 +9192,10 @@
       setTabButtonActive(wsBtn,  active === 'worksheet');
       const printBtn = document.getElementById('tracingPrintBtn');
       if (printBtn) printBtn.style.display = active === 'worksheet' ? 'flex' : 'none';
+      const toolBar = document.getElementById('tracingToolBar');
+      if (toolBar) toolBar.style.display = active === 'svg' ? 'none' : 'flex';
+      const dynBar = document.getElementById('tracingDynBar');
+      if (dynBar) dynBar.classList.remove('is-open');
       const ttsToggle = document.getElementById('tracingTtsToggle');
       if (ttsToggle) ttsToggle.style.display = active === 'svg' ? 'flex' : 'none';
       if (typeof applyTracingBgTheme === 'function') applyTracingBgTheme();
@@ -8913,7 +9259,10 @@
         if (shuffleAlpha) shuffleAlpha.style.display = 'none';
         resetShuffle();
       }
+      if (active !== 'svg') svgFullscreen = false;
+      if (typeof applySvgFullscreen === 'function') applySvgFullscreen();
       syncTracingWordField();
+      if (typeof positionTracingLockBtn === 'function') positionTracingLockBtn();
     }
 
     function copyManualWords() {
@@ -9041,6 +9390,7 @@
         if (!svg) return;
         svg.innerHTML = tracingShuffled ? ICON_UNSHUFFLE : ICON_SHUFFLE;
         svg.setAttribute('stroke', tracingShuffled ? 'white' : '#8b6f47');
+        btn.classList.toggle('is-on', tracingShuffled);
         btn.style.background  = tracingShuffled ? '#8b6f47' : 'transparent';
         btn.style.borderColor = '#8b6f47';
       });
@@ -9111,281 +9461,24 @@
       drawTracingPage();
     }
 
-    // ── Tool toggle: tap to swap, press-and-hold to move ──────
+    // Inactive tool stays in the corner. The active tool is not dragged.
     (function() {
-      const HOLD_MS = 420;
-      const HOLD_HINT_MS = 180;
-      const MOVE_SLOP = 12;
-      let moveMode = false;
-      let dragging = false;
-      let dragMoved = false;
-      let holdTimer = null;
-      let hintTimer = null;
-      let movedBeforeHold = false;
-      let startClientX = 0, startClientY = 0, origLeft = 0, origTop = 0;
-
-      function getNotebook() { return document.getElementById('tracingNotebook'); }
       function getToggle() { return document.getElementById('tracingToolToggle'); }
-
-      function clearHoldTimers() {
-        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-        if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
-      }
-
-      function setDragVisual(on) {
-        const toggle = getToggle();
-        if (!toggle) return;
-        toggle.classList.toggle('is-dragging', !!on);
-        if (!on) toggle.classList.remove('is-holding');
-        toggle.style.cursor = on ? (dragging ? 'grabbing' : 'grab') : '';
-      }
-
-      function exitMoveMode() {
-        moveMode = false;
-        dragging = false;
-        dragMoved = false;
-        setDragVisual(false);
-        clampToolTogglePosition();
-      }
-
-      function getCornerInset() {
-        const page = document.getElementById('tracingPage');
-        const raw = page ? getComputedStyle(page).getPropertyValue('--tracing-corner-inset') : '16px';
-        const n = parseInt(raw, 10);
-        return isNaN(n) ? 16 : n;
-      }
-
       function clampToolTogglePosition() {
         const toggle = getToggle();
-        const notebook = getNotebook();
-        if (!toggle || !notebook) return;
-        toggle.style.display = 'block';
-        toggle.style.visibility = 'visible';
-        toggle.style.opacity = '1';
-        toggle.style.zIndex = '40';
-        toggle.style.pointerEvents = 'auto';
-
-        const nb = notebook.getBoundingClientRect();
-        if (nb.width < 20 || nb.height < 20) return;
-
-        const inset = getCornerInset();
-        const tw = toggle.offsetWidth || 114;
-        const th = toggle.offsetHeight || 114;
-        const maxL = Math.max(0, nb.width - tw);
-        const maxT = Math.max(0, nb.height - th);
-        const defaultTop = Math.max(0, maxT - inset);
-
-        const cs = getComputedStyle(toggle);
-        const bottomRaw = toggle.style.bottom || cs.bottom;
-        if (bottomRaw && bottomRaw !== 'auto' && toggle.style.top === '') {
-          const bottom = parseInt(bottomRaw, 10);
-          const b = isNaN(bottom) ? inset : bottom;
-          toggle.style.top = Math.max(0, Math.min(maxT, nb.height - th - b)) + 'px';
-          toggle.style.bottom = 'auto';
-        }
-
-        let left = parseInt(toggle.style.left || cs.left, 10);
-        let top = parseInt(toggle.style.top, 10);
-        if (isNaN(left)) left = Math.min(inset, maxL);
-        if (isNaN(top)) top = defaultTop;
-
-        left = Math.max(0, Math.min(left, maxL));
-        top = Math.max(0, Math.min(top, maxT));
-        toggle.style.left = left + 'px';
-        toggle.style.top = top + 'px';
-        toggle.style.right = 'auto';
-        toggle.style.bottom = 'auto';
+        if (!toggle) return;
+        toggle.style.left = '';
+        toggle.style.top = '';
+        toggle.style.right = '';
+        toggle.style.bottom = '';
       }
       window.clampTracingToolToggle = clampToolTogglePosition;
-
-      function currentOrient() {
-        return (window.innerWidth >= window.innerHeight) ? 'landscape' : 'portrait';
-      }
-      let lastOrient = currentOrient();
-
-      function resetToolToggleHome() {
-        const toggle = getToggle();
-        if (!toggle) return;
-        moveMode = false;
-        dragging = false;
-        dragMoved = false;
-        setDragVisual(false);
-        const inset = getCornerInset();
-        toggle.style.top = '';
-        toggle.style.right = 'auto';
-        toggle.style.left = inset + 'px';
-        toggle.style.bottom = inset + 'px';
+      window.resetTracingToolToggle = clampToolTogglePosition;
+      window.syncTracingToolToggleViewport = function() {
         clampToolTogglePosition();
-      }
-      window.resetTracingToolToggle = resetToolToggleHome;
-
-      function syncTracingToolToggleViewport() {
-        const now = currentOrient();
-        const flipped = now !== lastOrient;
-        if (flipped) lastOrient = now;
-        if (flipped) resetToolToggleHome();
-        else clampToolTogglePosition();
-        return flipped;
-      }
-      window.syncTracingToolToggleViewport = syncTracingToolToggleViewport;
-
-      function beginHoldDrag() {
-        holdTimer = null;
-        moveMode = true;
-        dragging = true;
-        dragMoved = false;
-        const toggle = getToggle();
-        if (!toggle) return;
-        setDragVisual(true);
-        clampToolTogglePosition();
-        origLeft = parseInt(toggle.style.left, 10);
-        origTop  = parseInt(toggle.style.top, 10);
-        if (isNaN(origLeft)) origLeft = 16;
-        if (isNaN(origTop)) origTop = 10;
-      }
-
-      function onGlobalDown(e) {
-        if (!moveMode) return;
-        const toggle = getToggle();
-        if (toggle && toggle.contains(e.target)) return;
-        exitMoveMode();
-        e.preventDefault();
-        e.stopPropagation();
-      }
-
-      function onDown(e) {
-        const toggle = getToggle();
-        const notebook = getNotebook();
-        if (!toggle || !notebook || !toggle.contains(e.target)) return;
-        const client = e.touches ? e.touches[0] : e;
-        if (!client) return;
-        movedBeforeHold = false;
-        dragMoved = false;
-        clearHoldTimers();
-        clampToolTogglePosition();
-        startClientX = client.clientX;
-        startClientY = client.clientY;
-        origLeft = parseInt(toggle.style.left, 10);
-        origTop  = parseInt(toggle.style.top, 10);
-        if (isNaN(origLeft)) origLeft = 16;
-        if (isNaN(origTop)) origTop = 10;
-        if (moveMode) {
-          dragging = true;
-          setDragVisual(true);
-          e.preventDefault();
-          e.stopPropagation();
-          return;
-        }
-        dragging = false;
-        hintTimer = setTimeout(function() {
-          const t = getToggle();
-          if (t && !moveMode) t.classList.add('is-holding');
-        }, HOLD_HINT_MS);
-        holdTimer = setTimeout(beginHoldDrag, HOLD_MS);
-        e.preventDefault();
-        e.stopPropagation();
-      }
-
-      function onMove(e) {
-        const client = e.touches ? e.touches[0] : e;
-        if (!client) return;
-        const dx = client.clientX - startClientX;
-        const dy = client.clientY - startClientY;
-        if (holdTimer && (dx * dx + dy * dy > MOVE_SLOP * MOVE_SLOP)) {
-          clearHoldTimers();
-          movedBeforeHold = true;
-          const toggle = getToggle();
-          if (toggle) toggle.classList.remove('is-holding');
-        }
-        if (!moveMode || !dragging) return;
-        const toggle = getToggle();
-        const notebook = getNotebook();
-        if (!toggle || !notebook) return;
-        const nb = notebook.getBoundingClientRect();
-        const tw = toggle.offsetWidth;
-        const th = toggle.offsetHeight;
-        const newLeft = Math.max(0, Math.min(origLeft + dx, Math.max(0, nb.width  - tw)));
-        const newTop  = Math.max(0, Math.min(origTop  + dy, Math.max(0, nb.height - th)));
-        toggle.style.left = newLeft + 'px';
-        toggle.style.top  = newTop  + 'px';
-        toggle.style.bottom = 'auto';
-        if (dx * dx + dy * dy > MOVE_SLOP * MOVE_SLOP) dragMoved = true;
-        e.preventDefault();
-        e.stopPropagation();
-      }
-
-      function onUp(e) {
-        const wasHoldPending = !!holdTimer;
-        clearHoldTimers();
-        const toggle = getToggle();
-        if (toggle) toggle.classList.remove('is-holding');
-        if (moveMode) {
-          if (dragging && dragMoved) {
-            exitMoveMode();
-          } else {
-            dragging = false;
-            setDragVisual(true);
-          }
-          if (e) { e.preventDefault(); e.stopPropagation(); }
-          return;
-        }
-        dragging = false;
-        if (wasHoldPending && !movedBeforeHold) {
-          if (typeof toggleTracingTool === 'function') toggleTracingTool();
-        }
-      }
-
-      function initDrag() {
-        const toggle = getToggle();
-        if (!toggle) return;
-        if (toggle.dataset.dragBound === '1') {
-          clampToolTogglePosition();
-          return;
-        }
-        toggle.dataset.dragBound = '1';
-        clampToolTogglePosition();
-        toggle.addEventListener('mousedown',  onDown);
-        toggle.addEventListener('touchstart', onDown, { passive: false });
-        window.addEventListener('mousedown',  onGlobalDown, true);
-        window.addEventListener('touchstart', onGlobalDown, { capture: true, passive: false });
-        window.addEventListener('mousemove',  onMove, { passive: false });
-        window.addEventListener('touchmove',  onMove, { passive: false });
-        window.addEventListener('mouseup',    onUp);
-        window.addEventListener('touchend',   onUp);
-        window.addEventListener('resize', function() {
-          setTimeout(syncTracingToolToggleViewport, 50);
-          setTimeout(syncTracingToolToggleViewport, 250);
-        });
-        window.addEventListener('orientationchange', function() {
-          lastOrient = null;
-          setTimeout(resetToolToggleHome, 80);
-          setTimeout(resetToolToggleHome, 200);
-          setTimeout(resetToolToggleHome, 450);
-        });
-      }
-
-      const origOpen = window.openTracingPage;
-      window.openTracingPage = function() {
-        if (origOpen) origOpen.apply(this, arguments);
-        setTimeout(initDrag, 80);
-        setTimeout(resetToolToggleHome, 120);
-        setTimeout(resetToolToggleHome, 350);
+        if (typeof applyTracingToolScale === 'function') applyTracingToolScale();
+        return false;
       };
-
-      setInterval(function() {
-        const page = document.getElementById('tracingPage');
-        if (page && page.style.display !== 'none' && page.style.display !== '') {
-          const toggle = getToggle();
-          const notebook = getNotebook();
-          if (!toggle || !notebook) return;
-          const nb = notebook.getBoundingClientRect();
-          const tr = toggle.getBoundingClientRect();
-          if (tr.right < nb.left + 8 || tr.left > nb.right - 8 ||
-              tr.bottom < nb.top + 8 || tr.top > nb.bottom - 8) {
-            clampToolTogglePosition();
-          }
-        }
-      }, 800);
     })();
 
     const WHEEL_ITEM_H = 44;
@@ -9413,6 +9506,8 @@
       buildWheelItems();
       document.getElementById('scrollWheelOverlay').style.display = 'flex';
       wheelIsOpen = true;
+      const wheelBtn = document.getElementById('tracingWheelWrap');
+      if (wheelBtn) wheelBtn.classList.add('is-on');
       // Attach mouse wheel listener (passive:false so we can preventDefault)
       document.getElementById('wheelList').addEventListener('wheel', onWheelMouseWheel, { passive: false });
       requestAnimationFrame(() => scrollWheelTo(wheelPendingIndex, false));
@@ -9422,6 +9517,8 @@
       document.getElementById('scrollWheelOverlay').style.display = 'none';
       document.getElementById('wheelList').removeEventListener('wheel', onWheelMouseWheel);
       wheelIsOpen = false;
+      const wheelBtn = document.getElementById('tracingWheelWrap');
+      if (wheelBtn) wheelBtn.classList.remove('is-on');
     }
 
     function confirmScrollWheel() {
@@ -9542,21 +9639,87 @@
       }
       syncCustomOrientation();
     });
-    window.addEventListener('orientationchange', () => {
-      if (document.getElementById('tracingPage').style.display !== 'none') {
-        if (typeof applyTracingDoubleLayout === 'function') applyTracingDoubleLayout();
-        setTimeout(setupTracingCanvas, 160);
-        setTimeout(layoutTracingWorksheet, 180);
-      }
-      syncCustomOrientation();
-    });
-    if (screen.orientation && screen.orientation.addEventListener) {
-      screen.orientation.addEventListener('change', function () { syncCustomOrientation(); });
+    let lastWakeW = -1;
+    let lastWakeH = -1;
+    let lastWakeLand = null;
+    function viewportBox() {
+      const vv = window.visualViewport;
+      return {
+        w: Math.round((vv && vv.width) || window.innerWidth || 0),
+        h: Math.round((vv && vv.height) || window.innerHeight || 0)
+      };
     }
+    function unstickViewport(sz) {
+      const root = document.documentElement;
+      const dw = Math.abs(root.clientWidth - sz.w);
+      const dh = Math.abs(root.clientHeight - sz.h);
+      if (dw > 8 || dh > 8) {
+        root.style.width = sz.w + 'px';
+        root.style.height = sz.h + 'px';
+      } else if (root.style.width || root.style.height) {
+        root.style.width = '';
+        root.style.height = '';
+      }
+    }
+    function releaseStuckOrientationLock() {
+      try {
+        if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+          const pending = screen.orientation.unlock();
+          if (pending && typeof pending.catch === 'function') pending.catch(function () {});
+        }
+      } catch (e) {}
+    }
+    function refreshLayoutAfterWake() {
+      const sz = viewportBox();
+      const land = deviceIsLandscape();
+      const sizeChanged = lastWakeW >= 0 && (Math.abs(sz.w - lastWakeW) > 8 || Math.abs(sz.h - lastWakeH) > 8);
+      const landChanged = lastWakeLand !== null && lastWakeLand !== land;
+      lastWakeW = sz.w;
+      lastWakeH = sz.h;
+      lastWakeLand = land;
+      unstickViewport(sz);
+      syncCustomOrientation();
+      const page = document.getElementById('tracingPage');
+      const open = page && page.style.display !== 'none';
+      if (open && typeof applyTracingDoubleLayout === 'function') applyTracingDoubleLayout();
+      if (typeof fitCardsToScreen === 'function') fitCardsToScreen();
+      if (open && (sizeChanged || landChanged)) {
+        if (tracingMode === 'worksheet') layoutTracingWorksheet();
+        else resizeTracingSurfaceKeepInk();
+      }
+      if (typeof window.checkAppOrientation === 'function') window.checkAppOrientation();
+    }
+    function wakeOrientation() {
+      releaseStuckOrientationLock();
+      [0, 80, 200, 450, 900].forEach(function (ms) {
+        setTimeout(refreshLayoutAfterWake, ms);
+      });
+    }
+    window.addEventListener('orientationchange', wakeOrientation);
+    if (screen.orientation && screen.orientation.addEventListener) {
+      screen.orientation.addEventListener('change', wakeOrientation);
+    }
+    if (window.matchMedia) {
+      try {
+        const orientMq = window.matchMedia('(orientation: landscape)');
+        if (orientMq.addEventListener) orientMq.addEventListener('change', wakeOrientation);
+        else if (orientMq.addListener) orientMq.addListener(wakeOrientation);
+      } catch (e) {}
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () {
+        const sz = viewportBox();
+        const root = document.documentElement;
+        const stuck = Math.abs(root.clientWidth - sz.w) > 8 || Math.abs(root.clientHeight - sz.h) > 8;
+        const land = deviceIsLandscape();
+        if (stuck || (lastWakeLand !== null && land !== lastWakeLand)) refreshLayoutAfterWake();
+      });
+    }
+    window.addEventListener('pageshow', wakeOrientation);
     syncCustomOrientation();
     document.addEventListener('visibilitychange', function() {
-      if (document.visibilityState === 'visible') resetTracingPointerState();
-      else resetTracingPointerState();
+      resetTracingPointerState();
+      if (document.visibilityState === 'visible') wakeOrientation();
     });
     function closeAllTopMenus(event) {
       if (!event.target.closest('.dropdown')) {
