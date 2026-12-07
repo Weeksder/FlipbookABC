@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="flashabc-build" content="422">
+<meta name="flashabc-build" content="425">
 
 <!-- Standalone Home Screen web app (iOS / iPadOS / Android) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -87,6 +87,24 @@
   }
   .speed-control input[type=range] { width: clamp(90px, 16vw, 180px); accent-color: #8b6f47; }
   .speed-control .speed-end { font-size: 1.05rem; line-height: 1; }
+  .tracing-fab {
+    position: fixed;
+    right: calc(18px + env(safe-area-inset-right, 0px));
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    width: 88px; height: 88px;
+    border-radius: 22px;
+    border: 3px solid #8b6f47;
+    background: #fff8ee;
+    color: #8b6f47;
+    box-shadow: 0 4px 0 #c8b89a, 0 8px 18px rgba(0,0,0,0.18);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font: 700 0.9rem Arial, sans-serif;
+    cursor: pointer;
+    z-index: 1000;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tracing-fab:active { transform: translateY(3px); box-shadow: 0 1px 0 #c8b89a, 0 3px 8px rgba(0,0,0,0.15); }
+  .tracing-fab svg { pointer-events: none; }
   /* Narrow phones: buttons on the first row, pattern + speed wrap under them */
   @media (max-width: 560px) {
     .top-bar { flex-wrap: wrap; row-gap: 8px; }
@@ -275,6 +293,7 @@
     width: 100%;
     min-width: 0;
     max-width: 100%;
+    min-height: 0;
     box-sizing: border-box; /* something later sets content-box, which pushed the cards right */
     flex: 1; 
     display: flex; 
@@ -481,8 +500,8 @@
     left: 50%;
     bottom: 10px;
     transform: translateX(-50%);
-    width: 260px;            /* five letters x 52px */
-    height: 60px;
+    width: 400px;            /* five letters x 80px */
+    height: 88px;
     background: linear-gradient(135deg,#f5e6d3 0%,#e8d4b8 100%);
     border-radius: 16px;
     box-shadow: 0 6px 24px rgba(0,0,0,0.22);
@@ -490,7 +509,7 @@
     z-index: 200;
   }
   #cardWheel .wheel-band {
-    position: absolute; top: 0; bottom: 0; left: 50%; width: 52px;
+    position: absolute; top: 0; bottom: 0; left: 50%; width: 80px;
     transform: translateX(-50%);
     background: rgba(139,111,71,0.12);
     border-left: 1.5px solid rgba(139,111,71,0.3);
@@ -1003,15 +1022,6 @@
         📷
       </button>
 
-      <!-- Import Words button -->
-      <button class="settings-btn" onclick="openImportModal()" aria-label="Import Words">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-          <polyline points="17 8 12 3 7 8"/>
-          <line x1="12" y1="3" x2="12" y2="15"/>
-        </svg>
-      </button>
-
       <!-- Manage Units button -->
       <button class="settings-btn" onclick="openManagePanel()" aria-label="Manage Units">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1062,25 +1072,23 @@
       <div class="dropdown">
         <button class="dropdown-btn" onclick="toggleDropdown()">⋯</button>
         <div class="dropdown-content" id="dropdownContent">
+          <button onclick="handleMenuItem('import')">Import Words</button>
+          <button onclick="handleMenuItem('notes')">? Notes</button>
+          <div style="border-top:1px solid #e0d8cc;margin:4px 0;"></div>
           <button onclick="handleMenuItem('reset')">Reset All</button>
           <button onclick="handleMenuItem('about')">About</button>
-          <div style="border-top:1px solid #e0d8cc;margin:4px 0;"></div>
-          <button onclick="handleMenuItem('tracing')" style="color:#8b6f47;">✏️ Letter Tracing</button>
         </div>
       </div>
 
-      <!-- Dev / TODO notes (question mark) -->
-      <div class="settings-dropdown" id="todoNoteDropdown">
-        <button class="settings-btn" onclick="toggleTodoNote()" aria-label="Notes" title="Notes"
-          style="font-size:1.15rem;font-weight:800;font-family:Georgia,serif;">?</button>
-        <div class="settings-panel" id="todoNotePanel" style="min-width:220px;max-width:min(280px, calc(100vw - 16px));padding:12px 14px;">
-          <div style="font-size:0.72rem;font-weight:700;color:#8b6f47;letter-spacing:0.04em;margin-bottom:6px;">REMINDER</div>
-          <div style="font-size:0.88rem;color:#5a4a32;line-height:1.45;font-weight:600;">
-            Remember to bring back rotate screen function later
-          </div>
-        </div>
-      </div>
     </div>
+    <!-- Letter Tracing: big standalone button, bottom right -->
+    <button id="tracingFab" class="tracing-fab" onclick="openTracingPage()" aria-label="Letter Tracing" title="Letter Tracing">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h9"/>
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>
+      </svg>
+      <span>Trace</span>
+    </button>
     <div class="cards-container" style="position:relative;">
       <div id="photoCardContainer" class="photo-card-container"></div>
       <div class="cards-wrapper" id="cardsWrapper" style="position:relative;">
@@ -2139,7 +2147,7 @@
 
   <!-- ── Letter Tracing Page ── -->
   <div id="tracingPage" style="display:none;position:fixed;inset:0;z-index:50000;background:#fdf8f0;flex-direction:column;overflow:hidden;">
-    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 422</div>
+    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 425</div>
 
     <!-- Single combined header row: back | centred tabs | controls -->
     <div id="tracingTabBar" style="display:flex;align-items:flex-end;padding:8px 12px 0;background:#8b6f47;flex-shrink:0;">
@@ -4038,6 +4046,12 @@
         case 'tracing':
           openTracingPage();
           break;
+        case 'import':
+          openImportModal();
+          break;
+        case 'notes':
+          alert('Reminder\n\nRemember to bring back rotate screen function later');
+          break;
       }
     }
 
@@ -4083,7 +4097,7 @@
     }
 
     // ── Letter scroller under the cards (horizontal) ──────────────────────
-    const CARD_WHEEL_W = 52;
+    const CARD_WHEEL_W = 80;
     let cardWheelCardIndex       = null;
     let cardWheelSnapTimeout     = null;
     let cardWheelDragging        = false;
@@ -4111,7 +4125,7 @@
 
     function styleCardWheelItem(item, selected) {
       item.style.color    = selected ? '#8b6f47' : '#c8b89a';
-      item.style.fontSize = selected ? '1.5rem'  : '1.15rem';
+      item.style.fontSize = selected ? '2.6rem'  : '1.9rem';
     }
 
     function openCardWheel(cardIndex) {
@@ -4299,8 +4313,8 @@
       const landscape = window.innerWidth > window.innerHeight;
       const photoOut = photoCardVisible && photoMode === 'out';
       const photoIn  = photoCardVisible && photoMode === 'in';
-      const RATIO = 1.28;           // card height / width, as in the demo
-      const stripSpace = 84;        // room under the labels for the letter scroller
+      const RATIO = 1.45;           // card height / width: extra room to tap above and below the letter
+      const stripSpace = 112;       // room under the labels for the letter scroller
       const labelSpace = 44;
       const gap = Math.max(6, Math.min(16, container.clientWidth * 0.012));
 
@@ -4310,25 +4324,42 @@
         2 * (parseFloat(getComputedStyle(document.getElementById('cardsWrapper')).paddingLeft) || 0);
       // The cards row can push its container wider than the window, so measure the page instead
       const pageW = Math.min(container.clientWidth, document.getElementById('mainContainer').clientWidth || window.innerWidth);
-      let availW = (pageW - sidePad) * 0.96 - gap * (n - 1);
+      let availW = (pageW - sidePad) * (landscape ? 0.98 : 0.96) - gap * (n - 1);
       let wUnits = units;
       if (photoOut && landscape) wUnits += 1;          // photo card sits beside the cards
-      let availH = container.clientHeight - stripSpace - labelSpace - 24;
+      // Measure the page, not the container: tall cards can stretch the container itself
+      const topBar = document.querySelector('.top-bar');
+      const pageH = Math.min(container.clientHeight,
+        (document.getElementById('mainContainer').clientHeight || window.innerHeight) - (topBar ? topBar.offsetHeight : 0));
+      let availH = pageH - stripSpace - labelSpace - 24;
       let hUnits = 1;
       if (photoIn) hUnits += 1;                         // photo slot above the cards
       if (photoOut && !landscape) hUnits += 1.75;       // big photo card above the cards
-      let cw = Math.min(availW / wUnits, availH / (RATIO * hUnits), 320);
+      let cw, ch;
+      if (landscape) {
+        // Landscape: fill the width (iPad). On wide, short screens (PC) the card
+        // keeps its tall shape and the row is centred instead of squashing.
+        cw = availW / wUnits;
+        ch = Math.min(cw * RATIO, availH / hUnits);
+        const MIN_RATIO = 1.4;
+        if (ch < cw * MIN_RATIO) { ch = availH / hUnits; cw = ch / MIN_RATIO; }
+      } else {
+        cw = Math.min(availW / wUnits, availH / (RATIO * hUnits), 320);
+        ch = cw * RATIO;
+      }
       cw = Math.max(44, cw);
-      const ch = cw * RATIO;
+      ch = Math.max(cw, ch);
+      // Letter size follows the width, but never so big that tall letters or tails leave the card
+      const letterFont = Math.min(cw * 0.794, ch * 0.62);
 
       const st = document.documentElement.style;
       st.setProperty('--card-w', cw.toFixed(1) + 'px');
       st.setProperty('--card-h', ch.toFixed(1) + 'px');
-      st.setProperty('--card-font', (ch * 0.62).toFixed(1) + 'px');
+      st.setProperty('--card-font', letterFont.toFixed(1) + 'px');
       st.setProperty('--narrow-mult', String(narrowMult));
-      st.setProperty('--we-font', (ch * 0.40).toFixed(1) + 'px');
+      st.setProperty('--we-font', (letterFont * 0.645).toFixed(1) + 'px');
       st.setProperty('--gap', gap.toFixed(1) + 'px');
-      st.setProperty('--label-font', Math.max(12, Math.min(22, ch * 0.08)).toFixed(1) + 'px');
+      st.setProperty('--label-font', Math.max(12, Math.min(26, ch * 0.06)).toFixed(1) + 'px');
       st.setProperty('--strip-space', stripSpace + 'px');
     }
     window.addEventListener('resize', layoutFlipCards);
@@ -4663,7 +4694,7 @@
       '#666666', // Gray
     ];
     // Build stamp — check Settings/About or window.FLASHABC_BUILD if Safari looks stale
-    const FLASHABC_BUILD = '422';
+    const FLASHABC_BUILD = '425';
     window.FLASHABC_BUILD = FLASHABC_BUILD;
     // Alphabet tab highlighter width (fixed)
     const TRACING_STROKE_WIDTH = 54;
