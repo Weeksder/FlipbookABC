@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="flashabc-build" content="430">
+<meta name="flashabc-build" content="436">
 
 <!-- Standalone Home Screen web app (iOS / iPadOS / Android) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -370,6 +370,11 @@
   .cards-wrapper {
     align-items: flex-end;
     padding: 6px var(--wrapper-pad-x) var(--strip-space, 84px);
+  }
+  /* v432 landscape: thinner side margins so the cards reach further left and right */
+  @media (orientation: landscape) {
+    .cards-container { padding-left: 4px; padding-right: 4px; }
+    .cards-wrapper   { padding-left: 4px; padding-right: 4px; }
   }
   .card-scene {
     position: relative;
@@ -2185,7 +2190,7 @@
 
   <!-- ── Letter Tracing Page ── -->
   <div id="tracingPage" style="display:none;position:fixed;inset:0;z-index:50000;background:#fdf8f0;flex-direction:column;overflow:hidden;">
-    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 430</div>
+    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 436</div>
 
     <!-- Single combined header row: back | centred tabs | controls -->
     <div id="tracingTabBar" style="display:flex;align-items:flex-end;padding:8px 12px 0;background:#8b6f47;flex-shrink:0;">
@@ -4364,14 +4369,17 @@
         const tall = upper ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : 'bdfhijklt';
         const deep = upper ? 'JQ' : 'gjpqy';
         const wide = upper ? 'MW' : 'mw';
-        let asc = 0, desc = 0, wid = 0;
+        const vowelSet = upper ? 'AEIOU' : 'aeiou';
+        let asc = 0, desc = 0, wid = 0, widV = 0;
+        for (const ch of vowelSet) widV = Math.max(widV, inkCanvasCtx.measureText(ch).width / fs);
         for (const ch of tall) asc = Math.max(asc, inkCanvasCtx.measureText(ch).actualBoundingBoxAscent / fs);
         for (const ch of deep) desc = Math.max(desc, inkCanvasCtx.measureText(ch).actualBoundingBoxDescent / fs);
         for (const ch of wide) wid = Math.max(wid, inkCanvasCtx.measureText(ch).width / fs);
         if (!isFinite(asc) || !asc) asc = 0.75;
         if (!isFinite(desc)) desc = 0.22;
         if (!isFinite(wid) || !wid) wid = 0.9;
-        inkCache[key] = { a, b, asc, desc, wid };
+        if (!isFinite(widV) || !widV) widV = wid * 0.7;
+        inkCache[key] = { a, b, asc, desc, wid, widV };
       }
       const st = document.documentElement.style;
       st.setProperty('--ink-a', inkCache[key].a.toFixed(4));
@@ -4386,21 +4394,53 @@
       }).catch(() => {});
     }
 
+    // ── Card widths ──
+    // Landscape, 4 cards or fewer: consonant cards are wider, vowel cards (and
+    // magic e) narrower, sized so the widest letter of each kind fits. The space a
+    // vowel card gives away goes to the consonants, so every letter can grow.
+    let cardsShortLayout = false;   // what the cards were last drawn with
+    let vowelCardMult = 0.7;
+    function isVowelSoundCard(c) { return c.type === 'vowel' || c.type === 'silent-e'; }
+    function shortLandscapeLayout() {
+      const cards = gameState.cards || [];
+      return window.innerWidth > window.innerHeight && cards.length > 0 && cards.length <= 4 &&
+        cards.every(c => c.type === 'consonant' || c.type === 'vowel' || c.type === 'silent-e') &&
+        cards.some(isVowelSoundCard) && cards.some(c => c.type === 'consonant');
+    }
+    function cardWidthMult(c, short, wideMult, narrowMult) {
+      if (short) return isVowelSoundCard(c) ? vowelCardMult : 1;
+      return c.isWide ? wideMult : c.isNarrow ? narrowMult : 1;
+    }
+    function cardSizeClass(c, short) {
+      if (short) return isVowelSoundCard(c) ? ' narrow' : '';
+      return c.isWide ? ' wide' : c.isNarrow ? ' narrow' : '';
+    }
+
     // ── Card size: fill the space between the top bar and the scroller ──
     function layoutFlipCards() {
       const container = document.querySelector('.cards-container');
       if (!container || !container.clientWidth || !container.clientHeight) return;
       const cs = getComputedStyle(document.documentElement);
       const wideMult   = parseFloat(cs.getPropertyValue('--wide-mult'))   || 2.1;
-      const narrowMult = 0.82; // same narrow width as the demo
+      const short = shortLandscapeLayout();
+      if (short !== cardsShortLayout && container.querySelector('.flap-card')) {
+        renderCards();          // rotated: redraw with the other width rule
+        return;
+      }
+      const ink = updateInkMetrics();
+      if (short) {
+        // Vowel card just wide enough for its widest letter, compared with m / w
+        vowelCardMult = Math.max(0.6, Math.min(0.88, ink.widV / ink.wid + 0.04));
+      }
+      const narrowMult = short ? vowelCardMult : 0.82; // 0.82: same narrow width as the demo
       const n = gameState.cards.length || 1;
       let units = 0;
-      gameState.cards.forEach(c => { units += c.isWide ? wideMult : c.isNarrow ? narrowMult : 1; });
+      gameState.cards.forEach(c => { units += cardWidthMult(c, short, wideMult, narrowMult); });
       const landscape = window.innerWidth > window.innerHeight;
       const photoOut = photoCardVisible && photoMode === 'out';
       const photoIn  = photoCardVisible && photoMode === 'in';
       const RATIO = 1.45;           // card height / width: extra room to tap above and below the letter
-      const stripSpace = 112;       // room under the labels for the letter scroller
+      const stripSpace = 100;       // room under the labels for the letter scroller (88px tall + 10px from the bottom); v435: was 112
       const labelSpace = 44;
       const gap = Math.max(6, Math.min(16, container.clientWidth * 0.012));
 
@@ -4410,14 +4450,14 @@
         2 * (parseFloat(getComputedStyle(document.getElementById('cardsWrapper')).paddingLeft) || 0);
       // The cards row can push its container wider than the window, so measure the page instead
       const pageW = Math.min(container.clientWidth, document.getElementById('mainContainer').clientWidth || window.innerWidth);
-      let availW = (pageW - sidePad) * (landscape ? 0.98 : 0.96) - gap * (n - 1);
+      let availW = (pageW - sidePad) * (landscape ? 0.995 : 0.96) - gap * (n - 1);
       let wUnits = units;
       if (photoOut && landscape) wUnits += 1;          // photo card sits beside the cards
       // Measure the page, not the container: tall cards can stretch the container itself
       const topBar = document.querySelector('.top-bar');
       const pageH = Math.min(container.clientHeight,
         (document.getElementById('mainContainer').clientHeight || window.innerHeight) - (topBar ? topBar.offsetHeight : 0));
-      let availH = pageH - stripSpace - labelSpace - 24;
+      let availH = pageH - stripSpace - labelSpace - 10;   // v435: was - 24
       let hUnits = 1;
       if (photoIn) hUnits += 1;                         // photo slot above the cards
       if (photoOut && !landscape) hUnits += 1.75;       // big photo card above the cards
@@ -4426,8 +4466,8 @@
         // Landscape: fill the width (iPad). On wide, short screens (PC) the card
         // keeps its tall shape and the row is centred instead of squashing.
         cw = availW / wUnits;
-        ch = Math.min(cw * RATIO, availH / hUnits);
-        const MIN_RATIO = 1.4;
+        ch = Math.min(cw * 1.55, availH / hUnits);   // v435: landscape cards may be taller (was RATIO 1.45)
+        const MIN_RATIO = 1.3;   // v432: was 1.4, cards may get a bit wider to fill the sides
         if (ch < cw * MIN_RATIO) { ch = availH / hUnits; cw = ch / MIN_RATIO; }
       } else {
         cw = Math.min(availW / wUnits, availH / (RATIO * hUnits), 320);
@@ -4437,13 +4477,26 @@
       ch = Math.max(cw, ch);
       // Letters as big as the card allows: tall letters and tails stay inside the
       // card, and the widest letter (m / w) fits the narrowest card in the row
-      const ink = updateInkMetrics();
       const STRETCH = 1.12;
       const reach = Math.max(ink.asc - ink.a, ink.desc + ink.a);       // em, from the hinge
-      const byHeight = (ch * 0.44) / (STRETCH * reach);
-      const minCardW = gameState.cards.reduce((m, c) =>
-        Math.min(m, cw * (c.isWide ? wideMult : c.isNarrow ? narrowMult : 1)), cw);
-      const byWidth = (minCardW * 0.86) / ink.wid;
+      const HMARGIN = 0.49;   // tall letters and tails stop just inside the card (0.5 = touching)
+      let byWidth;
+      if (short) {
+        // Each card only has to hold its own kind of letter
+        byWidth = Math.min((cw * 0.99) / ink.wid, (cw * vowelCardMult * 0.99) / ink.widV);   // v436: was 0.86, 0.94, 0.975
+      } else {
+        const minCardW = gameState.cards.reduce((m, c) =>
+          Math.min(m, cw * cardWidthMult(c, false, wideMult, narrowMult)), cw);
+        byWidth = (minCardW * 0.99) / ink.wid;   // v436: was 0.86, 0.94, 0.975
+      }
+      if (landscape) {
+        // v436: width sets the size (widest letter almost touches the sides).
+        // If a tall letter or tail would leave the card, the card grows taller,
+        // as far as the screen allows.
+        const need = byWidth * STRETCH * reach / HMARGIN;
+        if (need > ch) ch = Math.max(ch, Math.min(need, availH / hUnits));
+      }
+      const byHeight = (ch * HMARGIN) / (STRETCH * reach);
       const letterFont = Math.max(12, Math.min(byHeight, byWidth));
 
       const st = document.documentElement.style;
@@ -4490,6 +4543,7 @@
       wrapper.innerHTML = '';
       updateInkMetrics();
       updatePatternPill();
+      cardsShortLayout = shortLandscapeLayout();
       layoutFlipCards();
 
       const photoIn = photoMode === 'in' && photoCardVisible;
@@ -4500,7 +4554,7 @@
       gameState.cards.forEach((cardData, cardIndex) => {
         const scene = document.createElement('div');
         scene.className = 'card-scene';
-        const sizeClass = cardData.isWide ? ' wide' : cardData.isNarrow ? ' narrow' : '';
+        const sizeClass = cardSizeClass(cardData, cardsShortLayout);
 
         // Photo "In" mode: photo shows above the card column it was added on
         if (photoIn) {
@@ -4789,7 +4843,7 @@
       '#666666', // Gray
     ];
     // Build stamp — check Settings/About or window.FLASHABC_BUILD if Safari looks stale
-    const FLASHABC_BUILD = '430';
+    const FLASHABC_BUILD = '436';
     window.FLASHABC_BUILD = FLASHABC_BUILD;
     // Alphabet tab highlighter width (fixed)
     const TRACING_STROKE_WIDTH = 54;
