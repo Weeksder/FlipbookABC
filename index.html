@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="flashabc-build" content="410">
+<meta name="flashabc-build" content="422">
 
 <!-- Standalone Home Screen web app (iOS / iPadOS / Android) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -49,39 +49,55 @@
     z-index: 1200;
   }
 
-  /* ── Landscape: sidebar layout ── */
-  @media (orientation: landscape) {
-    .container {
-      flex-direction: row;
-    }
-    .top-bar {
-      flex-direction: column;
-      justify-content: flex-start;
-      align-items: center;
-      padding: 10px 8px;
-      gap: 8px;
-      width: 64px;
-      flex-shrink: 0;
-      border-right: 1px solid rgba(139,111,71,0.15);
-      overflow: visible;
-    }
+  /* ── Top bar: one horizontal row in every orientation (417) ── */
+  .top-bar {
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(139,111,71,0.15);
+  }
+  .top-bar-center {
+    order: 10;               /* after every button */
+    flex: 0 1 auto;
+    margin-left: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .pattern-pill {
+    font-size: 0.95rem;
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 2px solid #8b6f47;
+    background: #8b6f47;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pattern-pill:active { transform: translateY(1px); }
+  .speed-control {
+    display: flex; align-items: center; gap: 6px;
+    color: #8b6f47; font-weight: 700; font-size: 0.85rem; white-space: nowrap;
+  }
+  .speed-control input[type=range] { width: clamp(90px, 16vw, 180px); accent-color: #8b6f47; }
+  .speed-control .speed-end { font-size: 1.05rem; line-height: 1; }
+  /* Narrow phones: buttons on the first row, pattern + speed wrap under them */
+  @media (max-width: 560px) {
+    .top-bar { flex-wrap: wrap; row-gap: 8px; }
+    .top-bar-center { order: 10; flex-basis: 100%; margin-left: 0; }
+  }
+  /* Short landscape phones: tighter bar so the cards keep their height */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .top-bar { padding: 5px 10px; }
     .top-bar .settings-btn,
-    .top-bar .dropdown-btn { width: 40px; height: 40px; }
-    .cards-container {
-      flex: 1;
-      width: 0; /* let flex handle it */
-    }
-    /* In landscape sidebar, open to the right */
-    .dropdown-content {
-      right: auto;
-      left: 100%;
-      bottom: auto;
-      top: 0;
-      margin-left: 5px;
-      flex-direction: column;
-    }
-    .dropdown-content button:first-child { border-radius: 8px 8px 0 0; }
-    .dropdown-content button:last-child  { border-radius: 0 0 8px 8px; }
+    .top-bar .dropdown-btn { width: 38px; height: 38px; }
+    .pattern-pill { padding: 5px 14px; }
   }
 
   /* Case Toggle Button */
@@ -254,9 +270,12 @@
   }
 
   /* Cards Container */
-  .cards-container { 
-    position: relative; 
-    width: 100%; 
+  .cards-container {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box; /* something later sets content-box, which pushed the cards right */
     flex: 1; 
     display: flex; 
     flex-direction: column; 
@@ -312,169 +331,110 @@
     overflow: visible;
   }
 
-  /* Individual Card Scene */
+  /* ── Flip-clock cards (417) ── */
+  .cards-wrapper {
+    align-items: flex-end;
+    padding: 6px var(--wrapper-pad-x) var(--strip-space, 84px);
+  }
   .card-scene {
-    perspective: var(--perspective);
-    perspective-origin: 50% 0%;
-    cursor: pointer;
-    user-select: none;
     position: relative;
-    overflow: visible;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  /* Preview card */
-  .preview-card {
-    position: absolute;
-    top: 0; left: 0;
-    width: var(--card-w);
-    height: var(--card-h);
-    background: #fff8ee;
-    border: 2px solid #c8b89a;
-    border-radius: 6px 6px 10px 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: var(--card-font);
-    font-weight: 600;
-    font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
-    z-index: 1;
-  }
-
-  .preview-card.wide {
-    width: calc(var(--card-w) * var(--wide-mult));
-  }
-
-  .preview-card.narrow {
-    width: calc(var(--card-w) * var(--narrow-mult));
-  }
-
-  .preview-card.consonant { color: #3b82f6; }
-  .preview-card.vowel     { color: #ef4444; }
-  .preview-card.word-ending { font-size: var(--we-font); color: #f59e0b; }
-
-  /* Stacked flipped cards */
-  .flipped-stack {
-    position: absolute;
-    top: calc(-1 * var(--stack-h));
-    left: 0;
-    width: var(--card-w);
-    height: var(--stack-h);
-    pointer-events: auto;
-    z-index: 10;
-    cursor: pointer;
-  }
-
-  .flipped-stack.wide {
-    width: calc(var(--card-w) * var(--wide-mult));
-  }
-
-  .flipped-stack.narrow {
-    width: calc(var(--card-w) * var(--narrow-mult));
-  }
-
-  .flipped-card {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%;
-    height: 100%;
-    background: #fff8ee;
-    border: 2px solid #c8b89a;
-    border-radius: 6px 6px 10px 10px;
-  }
-
-  .notebook {
-    position: relative;
-    width: var(--card-w);
-    height: var(--card-h);
-    transform-origin: top center;
-    transform-style: preserve-3d;
-    z-index: 5;
-    will-change: transform;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-    transform: translateZ(0);
-  }
-
-  .notebook.wide {
-    width: calc(var(--card-w) * var(--wide-mult));
-  }
-
-  .notebook.narrow {
-    width: calc(var(--card-w) * var(--narrow-mult));
-  }
-
-  /* Faces */
-  .face {
-    position: absolute;
-    inset: 0;
-    border-radius: 6px 6px 10px 10px;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    font-size: var(--card-font);
-    font-weight: 600;
-    font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
-
-  .face-front {
+  .flap-card {
+    position: relative;
+    width: var(--card-w);
+    height: var(--card-h);
+    perspective: calc(var(--card-h) * 4);
+    font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+    font-weight: 600;
+    font-size: var(--card-font);
+    cursor: pointer;
+    touch-action: none;
+  }
+  .flap-card.wide   { width: calc(var(--card-w) * var(--wide-mult)); }
+  .flap-card.narrow { width: calc(var(--card-w) * var(--narrow-mult)); }
+  .flap-card.consonant   { color: #3b82f6; }
+  .flap-card.vowel       { color: #ef4444; }
+  .flap-card.word-ending { color: #f59e0b; }
+  .flap-card::after {
+    content: ''; position: absolute; left: 4%; right: 4%; bottom: -6px; height: 10px;
+    border-radius: 50%; background: rgba(80,60,30,0.18); filter: blur(4px); z-index: -1;
+  }
+  .flap-card .half {
+    position: absolute; left: 0; right: 0; height: 50%;
+    overflow: hidden;
     background: #fff8ee;
     border: 2px solid #c8b89a;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  }
+  .flap-card .half.top {
+    top: 0; border-bottom: none; border-radius: 10px 10px 0 0;
+    transform-origin: 50% 100%;
+    background: linear-gradient(#fff8ee, #f6ecdc);
+  }
+  .flap-card .half.bottom {
+    bottom: 0; border-top: none; border-radius: 0 0 10px 10px;
+    transform-origin: 50% 0%;
+  }
+  /* Letters share one baseline: the x-height band (cap height in capitals)
+     is centred on the hinge, so tall letters rise and tails hang below. */
+  .flap-card .glyph {
+    position: absolute; left: 0; right: 0; height: 200%;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1; white-space: nowrap;
+    /* Letters stretched about 30% taller around their baseline */
+    transform-origin: 50% calc(50% + var(--ink-b, 0.27) * 1em);
+    transform: translateY(calc(var(--card-font) * var(--ink-a, 0.26) * var(--letter-stretch, 1.3) - var(--ink-b, 0.27) * 1em)) scaleY(var(--letter-stretch, 1.3));
+  }
+  .flap-card.word-ending .glyph { font-size: var(--we-font); }
+  .flap-card .half.top .glyph    { top: 0; }
+  .flap-card .half.bottom .glyph { bottom: 0; }
+  .flap-card .hinge {
+    position: absolute; left: 0; right: 0; top: 50%; height: 2px;
+    transform: translateY(-1px);
+    background: #c8b89a; z-index: 6; pointer-events: none;
+  }
+  .flap-card .hinge::before, .flap-card .hinge::after {
+    content: ''; position: absolute; top: -3px; width: 5px; height: 8px;
+    background: #8b6f47; border-radius: 2px;
+  }
+  .flap-card .hinge::before { left: -3px; }
+  .flap-card .hinge::after  { right: -3px; }
+  .flap-card .flap { z-index: 4; will-change: transform; }
+  .flap-card .flap .shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+  .flap-card .half.top.flap .shade    { background: linear-gradient(to top, rgba(80,60,30,0.35), rgba(80,60,30,0.05)); }
+  .flap-card .half.bottom.flap .shade { background: linear-gradient(to bottom, rgba(80,60,30,0.35), rgba(80,60,30,0.05)); }
+  .flap-card .cast {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 50%;
+    border-radius: 0 0 10px 10px;
+    background: linear-gradient(to bottom, rgba(80,60,30,0.28), rgba(80,60,30,0));
+    opacity: 0; z-index: 3; pointer-events: none;
+  }
+  .flap-card .cast.up {
+    top: 0; bottom: auto; border-radius: 10px 10px 0 0;
+    background: linear-gradient(to top, rgba(80,60,30,0.28), rgba(80,60,30,0));
   }
 
-  .face-back {
-    background: #eef4ff;
-    border: 2px solid #a0b4d0;
-    transform: rotateX(180deg);
-    opacity: 0;
-  }
-
-  /* Color Coding */
-  .consonant .face-front, .consonant .face-back { color: #3b82f6; }
-  .vowel .face-front, .vowel .face-back         { color: #ef4444; }
-  .word-ending .face-front, .word-ending .face-back { font-size: var(--we-font); color: #f59e0b; }
-
-  /* Binding Rings */
-  .binding {
-    position: absolute;
-    top: var(--binding-top);
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: var(--ring-gap);
-    z-index: 10;
-    pointer-events: none;
-  }
-
-  .ring {
-    width: var(--ring-w);
-    height: var(--ring-h);
-    border: 2.5px solid #8b6f47;
-    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-    background: transparent;
+  /* Photo "In" mode: the word's photo sits above the card it was added on */
+  .photo-in-slot {
     position: relative;
+    width: var(--card-w);
+    height: var(--card-h);
+    margin-bottom: 10px;
+    border-radius: 10px;
   }
+  .photo-in-slot.wide   { width: calc(var(--card-w) * var(--wide-mult)); }
+  .photo-in-slot.narrow { width: calc(var(--card-w) * var(--narrow-mult)); }
+  .photo-in-slot.has-photo { background: #fff8ee; border: 2px solid #c8b89a; overflow: hidden; }
 
-  .ring::after {
-    content: '';
-    position: absolute;
-    bottom: 0; left: 2px; right: 2px;
-    height: 40%;
-    border: 2px solid #a0885f;
-    border-top: none;
-    border-radius: 0 0 50% 50%;
-  }
-
-  /* Card Label */
+  /* Card Label — original piano-key button, now sitting under its card */
   .card-label {
-    position: absolute;
-    bottom: var(--label-bottom);
-    left: 50%;
-    transform: translateX(-50%);
+    position: relative;
+    margin-top: 12px;
     font-size: var(--label-font);
     font-weight: 700;
     color: #8b6f47;
@@ -496,15 +456,12 @@
     justify-content: center;
     -webkit-tap-highlight-color: transparent;
   }
-
   /* Press-down effect */
   .card-label:active, .card-label.key-pressed {
-    transform: translateX(-50%) translateY(3px);
+    transform: translateY(3px);
     box-shadow: 0 0 0 #c8b89a, 0 1px 3px rgba(0,0,0,0.1);
     background: #fff8f0;
   }
-
-  /* Active (green dot) */
   .card-label::before {
     content: '';
     display: inline-block;
@@ -515,48 +472,42 @@
     flex-shrink: 0;
     transition: background 0.2s;
   }
-  .card-label.active-card::before {
-    background: #4CAF50;
-  }
+  .card-label.active-card::before { background: #4CAF50; }
 
-  /* Flipped state */
-  .notebook.flipped {
-    transform: rotateX(180deg);
-  }
-
-  /* Flying card */
-  .flying-card {
+  /* Letter scroller — opens under the cards and scrolls left/right */
+  #cardWheel {
+    display: none;
     position: absolute;
-    left: 0;
-    width: var(--card-w);
-    background: #fff8ee;
-    border: 2px solid #c8b89a;
-    border-radius: 6px 6px 10px 10px;
-    z-index: 50;
-    pointer-events: none;
-    transform-origin: top center;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    width: 260px;            /* five letters x 52px */
+    height: 60px;
+    background: linear-gradient(135deg,#f5e6d3 0%,#e8d4b8 100%);
+    border-radius: 16px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.22);
+    overflow: hidden;
+    z-index: 200;
+  }
+  #cardWheel .wheel-band {
+    position: absolute; top: 0; bottom: 0; left: 50%; width: 52px;
+    transform: translateX(-50%);
+    background: rgba(139,111,71,0.12);
+    border-left: 1.5px solid rgba(139,111,71,0.3);
+    border-right: 1.5px solid rgba(139,111,71,0.3);
+    pointer-events: none; z-index: 2;
+  }
+  #cardWheelList {
+    height: 100%;
     display: flex;
     align-items: center;
-    justify-content: center;
+    overflow-x: scroll;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    touch-action: pan-x;
   }
-
-  .flying-card.wide {
-    width: calc(var(--card-w) * var(--wide-mult));
-  }
-
-  .flying-card.narrow {
-    width: calc(var(--card-w) * var(--narrow-mult));
-  }
-
-  .fly-letter {
-    font-size: var(--card-font);
-    font-weight: 600;
-    font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
-  }
-
-  .flying-card.consonant .fly-letter  { color: #3b82f6; }
-  .flying-card.vowel .fly-letter      { color: #ef4444; }
-  .flying-card.word-ending .fly-letter { font-size: var(--we-font); color: #f59e0b; }
+  #cardWheelList::-webkit-scrollbar { display: none; }
 
   /* ── Settings gear ── */
   .settings-dropdown { position: relative; display: inline-block; }
@@ -596,14 +547,8 @@
   }
   .settings-dropdown.open .settings-panel { display: block; }
 
-  /* In landscape sidebar, open to the right of the button */
-  @media (orientation: landscape) {
-    .settings-panel {
-      top: 0;
-      left: calc(100% + 6px);
-      right: auto;
-    }
-  }
+  /* Gear sits on the left of the top bar, so its panel opens rightward */
+  #settingsDropdown .settings-panel { left: 0; right: auto; }
 
   .settings-title {
     font-size: 0.65rem;
@@ -1104,17 +1049,14 @@
         </div>
       </div>
 
-      <!-- Pattern selector / Customize button -->
-      <button class="settings-btn" onclick="openHelpModal()" aria-label="Word Patterns">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="4" y1="6" x2="20" y2="6"/>
-          <circle cx="15" cy="6" r="2.2" fill="white" stroke="currentColor" stroke-width="2.2"/>
-          <line x1="4" y1="12" x2="20" y2="12"/>
-          <circle cx="9" cy="12" r="2.2" fill="white" stroke="currentColor" stroke-width="2.2"/>
-          <line x1="4" y1="18" x2="20" y2="18"/>
-          <circle cx="15" cy="18" r="2.2" fill="white" stroke="currentColor" stroke-width="2.2"/>
-        </svg>
-      </button>
+      <!-- Current word pattern (opens Word Patterns) + flip speed -->
+      <div class="top-bar-center">
+        <button class="pattern-pill" id="patternPill" onclick="openHelpModal()" aria-label="Word Patterns" title="Word patterns">CVC</button>
+        <label class="speed-control" title="Flip speed">
+          <span>Speed</span>
+          <input type="range" id="flipSpeed" min="1" max="5" step="1" value="5" oninput="setFlipSpeed(this.value)" aria-label="Flip speed">
+        </label>
+      </div>
 
       <!-- Existing mode/reset dropdown -->
       <div class="dropdown">
@@ -1143,24 +1085,10 @@
       <div id="photoCardContainer" class="photo-card-container"></div>
       <div class="cards-wrapper" id="cardsWrapper" style="position:relative;">
 
-        <!-- Embedded card scroll wheel — sits just left of the card stack -->
-        <div id="cardWheel" style="
-          display:none;position:absolute;left:-52px;top:50%;transform:translateY(-50%);
-          background:linear-gradient(135deg,#f5e6d3 0%,#e8d4b8 100%);
-          border-radius:16px;
-          box-shadow:0 6px 24px rgba(0,0,0,0.22);
-          width:46px;z-index:200;overflow:hidden;
-        ">
-          <div style="position:relative;height:176px;overflow:hidden;">
-            <div style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);
-              height:44px;background:rgba(139,111,71,0.12);
-              border-top:1.5px solid rgba(139,111,71,0.3);border-bottom:1.5px solid rgba(139,111,71,0.3);
-              pointer-events:none;z-index:2;"></div>
-            <div id="cardWheelList" onscroll="onCardWheelScroll()"
-              style="height:176px;overflow-y:scroll;scroll-snap-type:y mandatory;
-              -webkit-overflow-scrolling:touch;scrollbar-width:none;">
-            </div>
-          </div>
+        <!-- Letter scroller — opens under the cards, scrolls left/right -->
+        <div id="cardWheel">
+          <div class="wheel-band"></div>
+          <div id="cardWheelList" onscroll="onCardWheelScroll()"></div>
         </div>
 
       </div>
@@ -1302,8 +1230,12 @@
     /* Clear / trash: icon only, hidden until the user has drawn a stroke. */
     #tracingClearBtn {
       position: absolute;
-      right: var(--tracing-corner-inset);
-      bottom: var(--tracing-corner-inset);
+      /* v412: trash sits bottom-centre, between the pencil and the eraser. */
+      left: 50%;
+      right: auto;
+      margin-left: -34px;
+      /* v414: bottom edge level with the pencil and eraser. */
+      bottom: calc(var(--tracing-corner-inset) - 1px);
       z-index: 56;
       width: 68px;
       height: 68px;
@@ -1552,36 +1484,43 @@
     #tracingSpeakBtn svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,0.2)); }
     #tracingPage.bg-dark #tracingSpeakBtn svg { stroke: #5a4030; }
 
-    /* Inactive tool: grey square parked in the corner. Active tool sits in the center. */
+    /* v411: pencil lives bottom-left, eraser bottom-right. No box around either.
+       Both share the same size; the tool not in use is greyed out in its corner. */
     #tracingToolToggle {
       position: absolute;
-      left: var(--tracing-corner-inset);
-      bottom: var(--tracing-corner-inset);
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      pointer-events: none;
       z-index: 40;
       display: block;
-      width: var(--tool-dock);
-      height: var(--tool-dock);
-      background: transparent;
-      border: none;
-      box-shadow: none;
       overflow: visible;
       touch-action: manipulation;
       user-select: none;
       -webkit-user-select: none;
     }
-    #tracingToolStack {
-      position: relative;
-      width: var(--tool-dock);
-      height: var(--tool-dock);
+    #tracingToolStack,
+    #tracingToolStackRight {
+      position: absolute;
+      width: var(--tool-live);
+      height: var(--tool-live);
+      z-index: 40;
+      pointer-events: auto;
     }
+    #tracingToolStack { left: var(--tracing-corner-inset); bottom: var(--tracing-corner-inset); }
+    #tracingToolStackRight { right: var(--tracing-corner-inset); bottom: var(--tracing-corner-inset); }
     .tracing-tool-card {
       position: absolute;
       left: 0;
       bottom: 0;
-      width: var(--tool-dock);
-      height: var(--tool-dock);
+      width: var(--tool-live);
+      height: var(--tool-live);
       padding: 0;
-      border-radius: var(--tool-dock-radius);
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1589,24 +1528,24 @@
       outline: none;
       -webkit-tap-highlight-color: transparent;
     }
-    #tracingToolToggle .tracing-tool-card {
-      background: #e8ddd0;
-      border: 2px solid #cfc3b2;
-      box-shadow: none;
+    #tracingToolStack .tracing-tool-card,
+    #tracingToolStackRight .tracing-tool-card {
       filter: grayscale(1) brightness(0.92);
-      opacity: 0.78;
+      opacity: 0.55;
     }
-    #tracingToolToggle .tracing-tool-card svg {
-      width: var(--tool-dock-icon);
-      height: var(--tool-dock-icon);
+    #tracingToolStack .tracing-tool-card svg,
+    #tracingToolStackRight .tracing-tool-card svg {
+      width: var(--tool-live);
+      height: var(--tool-live);
     }
-    #tracingToolToggle .tracing-tool-card:active {
+    #tracingToolStack .tracing-tool-card:active,
+    #tracingToolStackRight .tracing-tool-card:active {
       transform: scale(0.94);
     }
     #tracingToolLive {
       position: absolute;
-      left: calc(var(--tracing-corner-inset) + (var(--tool-dock) - var(--tool-live)) / 2);
-      bottom: calc(var(--tracing-corner-inset) + var(--tool-dock) + 8px);
+      left: var(--tracing-corner-inset);
+      bottom: var(--tracing-corner-inset);
       top: auto;
       width: var(--tool-live);
       height: var(--tool-live);
@@ -1614,6 +1553,12 @@
       pointer-events: none;
       transform: none;
     }
+    #tracingToolLive.home-right {
+      left: auto;
+      right: var(--tracing-corner-inset);
+    }
+    #tracingToolLive.is-follow-draw,
+    #tracingToolLive.is-follow-erase { right: auto; }
     #tracingToolLive .tracing-tool-card {
       position: relative;
       left: auto;
@@ -2130,9 +2075,11 @@
       padding: 0;
       -webkit-tap-highlight-color: transparent;
     }
+    /* v414: gear fits inside the bar's inner box so it sits dead centre. */
+    #tracingDynBar:not(.is-open) { padding: 0; justify-content: center; }
     #tracingDynBar.is-open #tracingDynGear {
-      width: 60px;
-      height: 60px;
+      width: 56px;
+      height: 56px;
       background: rgba(139, 111, 71, 0.14);
     }
     #tracingDynBar.is-open #tracingDynGear svg { width: 32px; height: 32px; }
@@ -2192,7 +2139,7 @@
 
   <!-- ── Letter Tracing Page ── -->
   <div id="tracingPage" style="display:none;position:fixed;inset:0;z-index:50000;background:#fdf8f0;flex-direction:column;overflow:hidden;">
-    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 410</div>
+    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 422</div>
 
     <!-- Single combined header row: back | centred tabs | controls -->
     <div id="tracingTabBar" style="display:flex;align-items:flex-end;padding:8px 12px 0;background:#8b6f47;flex-shrink:0;">
@@ -3175,18 +3122,9 @@
         </svg>
       </div>
 
-      <!-- Inactive tool stays in the corner. The active tool is moved to #tracingToolLive. -->
+      <!-- Pencil home = bottom-left, eraser home = bottom-right. The active tool is moved to #tracingToolLive (same spot, full colour); the other stays greyed in its corner. -->
       <div id="tracingToolToggle" title="Switch tool">
         <div id="tracingToolStack">
-          <button id="tracingToolErase" class="tracing-tool-card is-back" type="button" onclick="setTracingTool('erase')" title="Eraser" aria-label="Switch to eraser" aria-pressed="false">
-            <svg width="58" height="58" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <g transform="rotate(-45 22 22)">
-                <rect x="10" y="8" width="24" height="20" rx="3" fill="#a8d8f0" stroke="#2b2b2b" stroke-width="1.5"/>
-                <rect x="10" y="25" width="24" height="4" fill="white" stroke="#2b2b2b" stroke-width="1"/>
-                <rect x="10" y="28" width="24" height="9" rx="2" fill="#e07070" stroke="#2b2b2b" stroke-width="1.5"/>
-              </g>
-            </svg>
-          </button>
           <button id="tracingToolDraw" class="tracing-tool-card is-front" type="button" onclick="setTracingTool('draw')" title="Pencil" aria-label="Pencil" aria-pressed="true">
             <svg width="58" height="58" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <g transform="rotate(45 22 22)">
@@ -3196,6 +3134,17 @@
                 <rect x="17" y="14" width="5" height="18" fill="#ffc93c" stroke="none"/>
                 <polygon points="14,32 30,32 27,39 17,39" fill="#f9d9a8" stroke="#2b2b2b" stroke-width="1.5" stroke-linejoin="round"/>
                 <polygon points="18,39 26,39 22,44" fill="#d4956a" stroke="#2b2b2b" stroke-width="1"/>
+              </g>
+            </svg>
+          </button>
+        </div>
+        <div id="tracingToolStackRight">
+          <button id="tracingToolErase" class="tracing-tool-card is-back" type="button" onclick="setTracingTool('erase')" title="Eraser" aria-label="Switch to eraser" aria-pressed="false">
+            <svg width="58" height="58" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <g transform="rotate(-45 22 22)">
+                <rect x="10" y="8" width="24" height="20" rx="3" fill="#a8d8f0" stroke="#2b2b2b" stroke-width="1.5"/>
+                <rect x="10" y="25" width="24" height="4" fill="white" stroke="#2b2b2b" stroke-width="1"/>
+                <rect x="10" y="28" width="24" height="9" rx="2" fill="#e07070" stroke="#2b2b2b" stroke-width="1.5"/>
               </g>
             </svg>
           </button>
@@ -3469,6 +3418,7 @@
       ]
     };
 
+    let currentUnitName = ''; // shown on the pattern pill when a unit is loaded
     let photoCardVisible = false;
     let photoMode = 'off'; // 'off' | 'in' | 'out'
     // Reflect initial Off state on the button
@@ -3569,11 +3519,9 @@
         // Up/Down: flip the active card
         if (lastActiveCardIndex === null) return; // no active card yet
 
-        const scenes = document.querySelectorAll('.card-scene');
-        const notebook = scenes[lastActiveCardIndex]?.querySelector('.notebook');
-
+        // Flip-clock: Up = next letter (bottom leaf lifts), Down = previous
         if (e.key === 'ArrowUp') {
-          if (notebook) flipCardForward(lastActiveCardIndex, notebook);
+          flipCardForward(lastActiveCardIndex);
         } else {
           flipCardBackward(lastActiveCardIndex);
         }
@@ -4134,22 +4082,20 @@
       renderCards();
     }
 
-    // ── Embedded Card Scroll Wheel ────────────────────────────────────────
-    const CARD_WHEEL_H = 44;
-    let cardWheelCardIndex      = null;
-    let cardWheelSnapTimeout    = null;
-    let cardWheelDragging       = false;
-    let cardWheelDragStartY     = 0;
+    // ── Letter scroller under the cards (horizontal) ──────────────────────
+    const CARD_WHEEL_W = 52;
+    let cardWheelCardIndex       = null;
+    let cardWheelSnapTimeout     = null;
+    let cardWheelDragging        = false;
+    let cardWheelDragStartX      = 0;
     let cardWheelDragScrollStart = 0;
-
-    let cardWheelJustDragged = false;
+    let cardWheelJustDragged     = false;
 
     function onCardWheelMouseMove(e) {
       if (!cardWheelDragging) return;
       const list = document.getElementById('cardWheelList');
       if (!list) return;
-      const dy = e.clientY - cardWheelDragStartY;
-      list.scrollTop = cardWheelDragScrollStart - dy;
+      list.scrollLeft = cardWheelDragScrollStart - (e.clientX - cardWheelDragStartX);
       onCardWheelScroll();
     }
 
@@ -4163,39 +4109,47 @@
       if (list) list.style.cursor = 'grab';
     }
 
+    function styleCardWheelItem(item, selected) {
+      item.style.color    = selected ? '#8b6f47' : '#c8b89a';
+      item.style.fontSize = selected ? '1.5rem'  : '1.15rem';
+    }
+
     function openCardWheel(cardIndex) {
       cardWheelCardIndex = cardIndex;
       const card  = gameState.cards[cardIndex];
       const wheel = document.getElementById('cardWheel');
       const list  = document.getElementById('cardWheelList');
       list.innerHTML = '';
-      // Padding = half the visible window height so first/last items can centre
-      const padH = 176 / 2 - CARD_WHEEL_H / 2; // = 66px
-      const padTop = document.createElement('div');
-      padTop.style.height = padH + 'px';
-      list.appendChild(padTop);
+      wheel.style.display = 'block'; // show first so the width is known
+      setActiveCard(cardIndex);
+
+      // Side padding = half the window so the first/last letters can centre
+      const padW = Math.max(0, list.clientWidth / 2 - CARD_WHEEL_W / 2);
+      const pad = () => {
+        const p = document.createElement('div');
+        p.style.cssText = `flex:0 0 ${padW}px;height:1px;`;
+        return p;
+      };
+      list.appendChild(pad());
 
       card.letters.forEach((letter, i) => {
         const item = document.createElement('div');
-        item.style.cssText = `height:${CARD_WHEEL_H}px;display:flex;align-items:center;
-          justify-content:center;font-family:Arial,sans-serif;font-weight:700;
-          color:${i === card.currentIndex ? '#8b6f47' : '#c8b89a'};
-          font-size:${i === card.currentIndex ? '1.5rem' : '1.15rem'};
+        item.style.cssText = `flex:0 0 ${CARD_WHEEL_W}px;width:${CARD_WHEEL_W}px;height:100%;
+          display:flex;align-items:center;justify-content:center;white-space:nowrap;
+          font-family:Arial,sans-serif;font-weight:700;
           cursor:pointer;transition:color 0.1s,font-size 0.1s;user-select:none;`;
+        styleCardWheelItem(item, i === card.currentIndex);
         item.textContent = applyCaseTransform(letter, cardIndex);
         item.dataset.index = i;
-        item.addEventListener('click', () => jumpCardWheelTo(i));
+        item.addEventListener('click', () => { if (!cardWheelJustDragged) jumpCardWheelTo(i); });
         list.appendChild(item);
       });
+      list.appendChild(pad());
 
-      const padBot = document.createElement('div');
-      padBot.style.height = padH + 'px';
-      list.appendChild(padBot);
-
-      // Mouse wheel — fluid scroll
+      // Mouse wheel / trackpad — either direction scrolls sideways
       list.onwheel = (e) => {
         e.preventDefault();
-        list.scrollTop += (e.deltaY || 0) * 0.8;
+        list.scrollLeft += ((e.deltaX || 0) + (e.deltaY || 0)) * 0.8;
         onCardWheelScroll();
       };
 
@@ -4203,26 +4157,26 @@
       list.style.cursor = 'grab';
       list.onmousedown = (e) => {
         cardWheelDragging = true;
-        cardWheelDragStartY = e.clientY;
-        cardWheelDragScrollStart = list.scrollTop;
+        cardWheelDragStartX = e.clientX;
+        cardWheelDragScrollStart = list.scrollLeft;
         list.style.cursor = 'grabbing';
         e.preventDefault();
       };
 
-      wheel.style.display = 'block';
       requestAnimationFrame(() => {
-        list.scrollTop = card.currentIndex * CARD_WHEEL_H;
+        list.scrollLeft = card.currentIndex * CARD_WHEEL_W;
       });
     }
 
     function closeCardWheel() {
-      document.getElementById('cardWheel').style.display = 'none';
+      const wheel = document.getElementById('cardWheel');
+      if (wheel) wheel.style.display = 'none';
       cardWheelCardIndex = null;
     }
 
     function jumpCardWheelTo(idx) {
       const list = document.getElementById('cardWheelList');
-      list.scrollTo({ top: idx * CARD_WHEEL_H, behavior: 'smooth' });
+      list.scrollTo({ left: idx * CARD_WHEEL_W, behavior: 'smooth' });
       applyCardWheelIndex(idx);
     }
 
@@ -4230,48 +4184,34 @@
       if (cardWheelCardIndex === null) return;
       const card = gameState.cards[cardWheelCardIndex];
       if (idx < 0 || idx >= card.letters.length) return;
-      card.currentIndex = idx;
-      card.flippedCards = [];
-
-      // Update card face — complete textContent replacement prevents ghost artifacts
-      const scenes = document.querySelectorAll('.card-scene');
-      const scene  = scenes[cardWheelCardIndex];
-      if (scene) {
-        const faceFront = scene.querySelector('.face-front');
-        if (faceFront) {
-          const newText  = applyCaseTransform(card.letters[idx], cardWheelCardIndex);
-          const photoBtn = faceFront.querySelector('.card-photo-btn');
-          faceFront.textContent = newText;
-          if (photoBtn) faceFront.appendChild(photoBtn);
-          // Force GPU repaint to clear sub-pixel rendering trails (e.g. from '_')
-          faceFront.style.transform = 'translateZ(0)';
-          void faceFront.offsetHeight; // trigger reflow
-          faceFront.style.transform = '';
-        }
+      if (card.currentIndex !== idx) {
+        card.currentIndex = idx;
+        card.flippedCards = [];
+        const scene = document.querySelectorAll('#cardsWrapper .card-scene')[cardWheelCardIndex];
+        if (scene) setCardFace(scene, card.letters[idx], cardWheelCardIndex);
       }
 
-      // Update wheel highlight
+      // Update scroller highlight
       const list = document.getElementById('cardWheelList');
       if (list) {
         list.querySelectorAll('[data-index]').forEach(item => {
-          const i = parseInt(item.dataset.index);
-          item.style.color    = i === idx ? '#8b6f47' : '#c8b89a';
-          item.style.fontSize = i === idx ? '1.5rem'  : '1.15rem';
+          styleCardWheelItem(item, parseInt(item.dataset.index) === idx);
         });
       }
     }
 
     function onCardWheelScroll() {
       const list = document.getElementById('cardWheelList');
-      const idx  = Math.max(0, Math.round(list.scrollTop / CARD_WHEEL_H));
+      if (!list || cardWheelCardIndex === null) return;
+      const idx  = Math.max(0, Math.round(list.scrollLeft / CARD_WHEEL_W));
       applyCardWheelIndex(idx);
       clearTimeout(cardWheelSnapTimeout);
       cardWheelSnapTimeout = setTimeout(() => {
-        list.scrollTo({ top: idx * CARD_WHEEL_H, behavior: 'smooth' });
+        list.scrollTo({ left: idx * CARD_WHEEL_W, behavior: 'smooth' });
       }, 150);
     }
 
-    // Close when tapping outside the wheel or labels (but not after a drag)
+    // Close when tapping outside the scroller or labels (but not after a drag)
     document.addEventListener('click', (e) => {
       if (cardWheelJustDragged) return;
       const wheel = document.getElementById('cardWheel');
@@ -4281,7 +4221,7 @@
       }
     });
 
-    // Global mouse drag handlers for card wheel
+    // Global mouse drag handlers for the scroller
     window.addEventListener('mousemove', onCardWheelMouseMove);
     window.addEventListener('mouseup',   onCardWheelMouseUp);
 
@@ -4293,93 +4233,177 @@
       renderCards();
     }
 
+    // ── Flip speed (top bar slider) ──────────────────────────────────────
+    // Five steps, fastest by default. Slowest is the old halfway speed.
+    let flipSpeedLevel = 5;
+    try {
+      const saved = parseInt(localStorage.getItem('flashabc-flip-speed-5'), 10);
+      if (saved >= 1 && saved <= 5) flipSpeedLevel = saved;
+    } catch (e) {}
+    // 1 = slowest (0.82 s a flip), 5 = fastest (0.23 s)
+    function flipDurationMs() { return Math.round(820 - (flipSpeedLevel - 1) * 147.5); }
+    function setFlipSpeed(v) {
+      flipSpeedLevel = Math.max(1, Math.min(5, parseInt(v, 10) || 5));
+      try { localStorage.setItem('flashabc-flip-speed-5', String(flipSpeedLevel)); } catch (e) {}
+    }
+    (function initFlipSpeed() {
+      const el = document.getElementById('flipSpeed');
+      if (el) el.value = flipSpeedLevel;
+    })();
+
+    // ── Pattern pill (top bar) ───────────────────────────────────────────
+    const PATTERN_LABELS = {
+      cvc: 'CVC', cvvc: 'CVVC', cvcc: 'CVCC', ccvc: 'CCVC', ccvcc: 'CCVCC', cccvc: 'CCCVC',
+      cvce: 'CVCe', ccvce: 'CCVCe', vcc: 'VCC', vc: 'VC', cv: 'CV', 'short-a': 'Short "a"'
+    };
+    function updatePatternPill() {
+      const pill = document.getElementById('patternPill');
+      if (!pill) return;
+      pill.textContent = gameState.mode === 'unit'
+        ? (currentUnitName || 'Unit')
+        : (PATTERN_LABELS[gameState.mode] || 'Patterns');
+    }
+
+    // ── Shared baseline: centre the x-height (or cap height) on the hinge ──
+    const inkCanvasCtx = document.createElement('canvas').getContext('2d');
+    const inkCache = {};
+    function updateInkMetrics() {
+      const ref = CASE_MODES[currentCaseMode] === 'UPPER' ? 'H' : 'x';
+      if (!inkCache[ref]) {
+        const fs = 200;
+        inkCanvasCtx.font = "600 " + fs + "px 'Comic Sans MS', 'Chalkboard SE', cursive";
+        const m = inkCanvasCtx.measureText(ref);
+        const fA = m.fontBoundingBoxAscent, fD = m.fontBoundingBoxDescent;
+        // a: half the reference letter's ink height (em); b: where the baseline
+        // naturally sits below the middle of a 1em line box (em)
+        let a = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 / fs;
+        let b = ((fs - (fA + fD)) / 2 + fA - fs / 2) / fs;
+        if (!isFinite(a) || !isFinite(b)) { a = ref === 'H' ? 0.36 : 0.26; b = 0.27; }
+        inkCache[ref] = { a, b };
+      }
+      const st = document.documentElement.style;
+      st.setProperty('--ink-a', inkCache[ref].a.toFixed(4));
+      st.setProperty('--ink-b', inkCache[ref].b.toFixed(4));
+    }
+
+    // ── Card size: fill the space between the top bar and the scroller ──
+    function layoutFlipCards() {
+      const container = document.querySelector('.cards-container');
+      if (!container || !container.clientWidth || !container.clientHeight) return;
+      const cs = getComputedStyle(document.documentElement);
+      const wideMult   = parseFloat(cs.getPropertyValue('--wide-mult'))   || 2.1;
+      const narrowMult = 0.82; // same narrow width as the demo
+      const n = gameState.cards.length || 1;
+      let units = 0;
+      gameState.cards.forEach(c => { units += c.isWide ? wideMult : c.isNarrow ? narrowMult : 1; });
+      const landscape = window.innerWidth > window.innerHeight;
+      const photoOut = photoCardVisible && photoMode === 'out';
+      const photoIn  = photoCardVisible && photoMode === 'in';
+      const RATIO = 1.28;           // card height / width, as in the demo
+      const stripSpace = 84;        // room under the labels for the letter scroller
+      const labelSpace = 44;
+      const gap = Math.max(6, Math.min(16, container.clientWidth * 0.012));
+
+      // Leave room for the container's and wrapper's side padding
+      const ccs = getComputedStyle(container);
+      const sidePad = (parseFloat(ccs.paddingLeft) || 0) + (parseFloat(ccs.paddingRight) || 0) +
+        2 * (parseFloat(getComputedStyle(document.getElementById('cardsWrapper')).paddingLeft) || 0);
+      // The cards row can push its container wider than the window, so measure the page instead
+      const pageW = Math.min(container.clientWidth, document.getElementById('mainContainer').clientWidth || window.innerWidth);
+      let availW = (pageW - sidePad) * 0.96 - gap * (n - 1);
+      let wUnits = units;
+      if (photoOut && landscape) wUnits += 1;          // photo card sits beside the cards
+      let availH = container.clientHeight - stripSpace - labelSpace - 24;
+      let hUnits = 1;
+      if (photoIn) hUnits += 1;                         // photo slot above the cards
+      if (photoOut && !landscape) hUnits += 1.75;       // big photo card above the cards
+      let cw = Math.min(availW / wUnits, availH / (RATIO * hUnits), 320);
+      cw = Math.max(44, cw);
+      const ch = cw * RATIO;
+
+      const st = document.documentElement.style;
+      st.setProperty('--card-w', cw.toFixed(1) + 'px');
+      st.setProperty('--card-h', ch.toFixed(1) + 'px');
+      st.setProperty('--card-font', (ch * 0.62).toFixed(1) + 'px');
+      st.setProperty('--narrow-mult', String(narrowMult));
+      st.setProperty('--we-font', (ch * 0.40).toFixed(1) + 'px');
+      st.setProperty('--gap', gap.toFixed(1) + 'px');
+      st.setProperty('--label-font', Math.max(12, Math.min(22, ch * 0.08)).toFixed(1) + 'px');
+      st.setProperty('--strip-space', stripSpace + 'px');
+    }
+    window.addEventListener('resize', layoutFlipCards);
+    if (window.ResizeObserver) {
+      const cc = document.querySelector('.cards-container');
+      if (cc) new ResizeObserver(() => layoutFlipCards()).observe(cc);
+    }
+
+    function makeHalf(pos, text, isFlap) {
+      const h = document.createElement('div');
+      h.className = 'half ' + pos + (isFlap ? ' flap' : '');
+      const g = document.createElement('div');
+      g.className = 'glyph';
+      g.textContent = text;
+      h.appendChild(g);
+      if (isFlap) {
+        const s = document.createElement('div');
+        s.className = 'shade';
+        h.appendChild(s);
+      }
+      return h;
+    }
+
+    // Change a card's letter with no animation (scroller, jumps)
+    function setCardFace(scene, letter, cardIndex) {
+      const text = applyCaseTransform(letter, cardIndex);
+      scene.querySelectorAll('.flap-card > .half:not(.flap) > .glyph').forEach(g => { g.textContent = text; });
+    }
+
     function renderCards() {
       const wrapper = document.getElementById('cardsWrapper');
-      // Save the wheel element before wiping innerHTML
+      // Save the scroller element before wiping innerHTML
       const savedWheel = document.getElementById('cardWheel');
       wrapper.innerHTML = '';
+      updateInkMetrics();
+      updatePatternPill();
+      layoutFlipCards();
+
+      const photoIn = photoMode === 'in' && photoCardVisible;
+      const assembledWord = gameState.cards.map(c =>
+        c.letters[c.currentIndex].toLowerCase()
+      ).join('');
 
       gameState.cards.forEach((cardData, cardIndex) => {
         const scene = document.createElement('div');
         scene.className = 'card-scene';
-        
-        // Binding rings
-        const binding = document.createElement('div');
-        binding.className = 'binding';
-        binding.innerHTML = '<div class="ring"></div><div class="ring"></div><div class="ring"></div><div class="ring"></div>';
-        
-        // Container for stacked flipped cards
-        const flippedStack = document.createElement('div');
-        flippedStack.className = 'flipped-stack';
-        if (cardData.isWide) flippedStack.classList.add('wide');
-        if (cardData.isNarrow) flippedStack.classList.add('narrow');
-        
-        // Add all previously flipped cards to the stack (blank — photo handled on top card below)
-        if (cardData.flippedCards && cardData.flippedCards.length > 0) {
-          cardData.flippedCards.forEach((flip, index) => {
-            const flippedCard = document.createElement('div');
-            flippedCard.className = 'flipped-card';
-            if (cardData.isWide) flippedCard.classList.add('wide');
-            if (cardData.isNarrow) flippedCard.classList.add('narrow');
-            flippedCard.style.zIndex = 100 + index;
-            flippedStack.appendChild(flippedCard);
-          });
-        }
+        const sizeClass = cardData.isWide ? ' wide' : cardData.isNarrow ? ' narrow' : '';
 
-        // Always show one card on top of the stack (above the binding).
-        // In 'in' mode, if the current assembled word has a photo AND it was
-        // imported on THIS card column, display it here (the "back of the card").
-        const alwaysTopCard = document.createElement('div');
-        alwaysTopCard.className = 'flipped-card' + (cardData.isWide ? ' wide' : cardData.isNarrow ? ' narrow' : '');
-        alwaysTopCard.style.zIndex = 200;
-
-        if (photoMode === 'in' && photoCardVisible) {
-          const assembledWord = gameState.cards.map(c =>
-            c.letters[c.currentIndex].toLowerCase()
-          ).join('');
+        // Photo "In" mode: photo shows above the card column it was added on
+        if (photoIn) {
+          const slot = document.createElement('div');
+          slot.className = 'photo-in-slot' + sizeClass;
           const photo = wordPhotos[assembledWord];
-          // Which column to show it on: the card it was imported on, else first card
           const photoCardIdx = (typeof wordPhotoCard[assembledWord] === 'number')
             ? wordPhotoCard[assembledWord] : 0;
           if (photo && photoCardIdx === cardIndex) {
             const img = document.createElement('img');
             img.src = photo;
             img.className = 'card-photo';
-            img.style.borderRadius = '4px 4px 8px 8px';
-            img.style.pointerEvents = 'none';
-            alwaysTopCard.appendChild(img);
+            img.style.borderRadius = '8px';
+            slot.appendChild(img);
+            slot.classList.add('has-photo');
           }
+          scene.appendChild(slot);
         }
 
-        flippedStack.appendChild(alwaysTopCard);
-        
-        const letters = cardData.letters;
-        const currentIndex = cardData.currentIndex;
-        const nextIndex = (currentIndex + 1) % letters.length;
-        
-        // Preview card (shows next letter underneath)
-        const previewCard = document.createElement('div');
-        previewCard.className = `preview-card ${cardData.type}`;
-        if (cardData.isWide) {
-          previewCard.classList.add('wide');
-        } else if (cardData.isNarrow) {
-          previewCard.classList.add('narrow');
-        }
-        previewCard.textContent = applyCaseTransform(letters[nextIndex], cardIndex);
-        
-        // Notebook (current active card)
-        const notebook = document.createElement('div');
-        notebook.className = `notebook ${cardData.type}`;
-        if (cardData.isWide) {
-          notebook.classList.add('wide');
-        } else if (cardData.isNarrow) {
-          notebook.classList.add('narrow');
-        }
-        
-        // Front face (current letter)
-        const faceFront = document.createElement('div');
-        faceFront.className = 'face face-front';
-        faceFront.textContent = applyCaseTransform(letters[currentIndex], cardIndex);
+        // Split-flap card
+        const card = document.createElement('div');
+        card.className = 'flap-card ' + cardData.type + sizeClass;
+        const text = applyCaseTransform(cardData.letters[cardData.currentIndex], cardIndex);
+        card.appendChild(makeHalf('top', text));
+        card.appendChild(makeHalf('bottom', text));
+        const hinge = document.createElement('div');
+        hinge.className = 'hinge';
+        card.appendChild(hinge);
 
         // ── + Photo button (top-right of letter card) — only in 'in' mode ──
         if (photoMode === 'in') {
@@ -4440,18 +4464,10 @@
             input.click();
           });
 
-          faceFront.appendChild(photoBtn);
+          card.appendChild(photoBtn);
         }
-        
-        // Back face (next letter)
-        const faceBack = document.createElement('div');
-        faceBack.className = 'face face-back';
-        faceBack.textContent = applyCaseTransform(letters[nextIndex], cardIndex);
-        
-        notebook.appendChild(faceFront);
-        notebook.appendChild(faceBack);
-        
-        // Label — tappable button to open embedded scroll wheel
+
+        // Label — tap to open the letter scroller under the cards
         const label = document.createElement('button');
         label.className = 'card-label';
         label.textContent = cardData.label;
@@ -4466,57 +4482,30 @@
           e.preventDefault();
           openCardWheel(cardIndex);
         });
-        
-        scene.appendChild(flippedStack);
-        scene.appendChild(binding);
-        scene.appendChild(previewCard);
-        scene.appendChild(notebook);
+
+        scene.appendChild(card);
         scene.appendChild(label);
 
-        // ── Unified event handling ──
-        let touchStartY = 0;
-        let touchStartTime = 0;
-        let isSwiping = false;
-        let touchOriginOnStack = false;
-
-        scene.addEventListener('touchstart', (e) => {
+        // Tap bottom half or swipe up = next letter; tap top half or swipe down = back
+        let downX = null, downY = 0;
+        card.addEventListener('pointerdown', (e) => {
           if (e.target.closest('.card-photo-btn')) return;
-          touchOriginOnStack = flippedStack.contains(e.target);
-          touchStartY = e.touches[0].clientY;
-          touchStartTime = performance.now();
-          isSwiping = false;
-        }, { passive: true });
-
-        scene.addEventListener('touchmove', (e) => {
-          if (e.target.closest('.card-photo-btn')) return;
-          isSwiping = true;
-        }, { passive: true });
-
-        scene.addEventListener('touchend', (e) => {
-          if (e.target.closest('.card-photo-btn')) return;
-          const endY = e.changedTouches[0].clientY;
-          const endTime = performance.now();
-          if (isSwiping) {
-            handleSwipe(cardIndex, notebook, touchStartY, endY, touchStartTime, endTime);
-          } else {
-            e.preventDefault();
-            if (touchOriginOnStack) {
-              flipCardBackward(cardIndex);
-            } else {
-              flipCardForward(cardIndex, notebook);
-            }
+          downX = e.clientX; downY = e.clientY;
+          try { card.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        card.addEventListener('pointerup', (e) => {
+          if (downX === null) return;
+          const dx = e.clientX - downX, dy = e.clientY - downY;
+          downX = null;
+          if (Math.abs(dy) > 25 && Math.abs(dy) > Math.abs(dx)) {
+            if (dy < 0) flipCardForward(cardIndex); else flipCardBackward(cardIndex);
+          } else if (Math.abs(dx) < 15 && Math.abs(dy) < 15) {
+            const r = card.getBoundingClientRect();
+            if (e.clientY < r.top + r.height / 2) flipCardBackward(cardIndex);
+            else flipCardForward(cardIndex);
           }
         });
-
-        // Desktop click
-        scene.onclick = (e) => {
-          if (e.defaultPrevented || e.target.closest('.card-photo-btn')) return;
-          if (flippedStack.contains(e.target)) {
-            flipCardBackward(cardIndex);
-          } else {
-            flipCardForward(cardIndex, notebook);
-          }
-        };
+        card.addEventListener('pointercancel', () => { downX = null; });
 
         // Keyboard jump tracking
         scene.addEventListener('mouseenter', () => {
@@ -4559,208 +4548,90 @@
       if (savedWheel) wrapper.appendChild(savedWheel);
     }
 
-    function handleSwipe(cardIndex, notebook, startY, endY, startTime, endTime) {
-      const swipeDistance = startY - endY;
-      const minSwipeDistance = 50;
-      
-      if (Math.abs(swipeDistance) > minSwipeDistance) {
-        // Calculate swipe velocity (pixels per millisecond)
-        const swipeTime = endTime - startTime;
-        const velocity = Math.abs(swipeDistance) / swipeTime;
-        
-        // Map velocity to animation duration
-        // Fast swipe (velocity > 2) = 200ms
-        // Medium swipe (velocity 0.5-2) = 300ms
-        // Slow swipe (velocity < 0.5) = 380ms
-        let duration = 380;
-        if (velocity > 2) {
-          duration = 200;
-        } else if (velocity > 0.5) {
-          duration = 300;
-        }
-        
-        if (swipeDistance > 0) {
-          // Swipe up - go forward
-          flipCardForward(cardIndex, notebook, duration);
-        } else {
-          // Swipe down - go backward
-          flipCardBackward(cardIndex, duration);
-        }
-      }
-    }
-
-    let lastFlipTime = 0;
-    const lastClickTimes = {}; // Track last click time per card
-    // Track which cards are mid-animation to prevent double-taps
+    // Track which cards are mid-animation, and flips tapped while one runs
     const animatingCards = new Set();
+    const flipQueues = {};
 
-    // ── Smooth rAF-driven arc animation ──────────────────────────────────────
-    // Easing: ease-in-out sine — slow start, fast through binding, slow landing
-    function easeInOutSine(t) {
-      return -(Math.cos(Math.PI * t) - 1) / 2;
-    }
+    function flipCardForward(cardIndex) { flipCardStep(cardIndex, 1); }
+    function flipCardBackward(cardIndex) { flipCardStep(cardIndex, -1); }
 
-    // Animate a flying card rotating around transform-origin:top center.
-    // fromDeg → toDeg over durationMs.
-    // onFrame(currentDeg) called each frame; onDone() called when finished.
-    function animateFlyCard(flyCard, fromDeg, toDeg, durationMs, onFrame, onDone) {
-      const startTime = performance.now();
-      function frame(now) {
-        const elapsed = now - startTime;
-        const rawT = Math.min(elapsed / durationMs, 1);
-        const easedT = easeInOutSine(rawT);
-        const deg = fromDeg + (toDeg - fromDeg) * easedT;
-        flyCard.style.transform = `rotateX(${deg}deg)`;
-        onFrame(deg);
-        if (rawT < 1) {
-          requestAnimationFrame(frame);
-        } else {
-          onDone();
-        }
-      }
-      requestAnimationFrame(frame);
-    }
-
-    function makeFlyCard(card, cardH, letter, cardIndex) {
-      const flyCard = document.createElement('div');
-      flyCard.className = `flying-card ${card.type}`;
-      if (card.isWide) flyCard.classList.add('wide');
-      if (card.isNarrow) flyCard.classList.add('narrow');
-      flyCard.style.height = cardH + 'px';
-      flyCard.style.top = '0px';
-
-      // Letter label inside — shown/hidden based on angle in the rAF loop
-      const letterEl = document.createElement('span');
-      letterEl.className = 'fly-letter';
-      letterEl.textContent = letter ? applyCaseTransform(letter, cardIndex) : '';
-      flyCard.appendChild(letterEl);
-
-      return flyCard;
-    }
-
-    function flipCardForward(cardIndex, notebook, duration) {
-      if (animatingCards.has(cardIndex)) return;
-      closeCardWheel();
-      animatingCards.add(cardIndex);
-      
-      const now = performance.now();
-      
-      // If duration not provided (from swipe), calculate based on click speed
-      if (duration === undefined) {
-        const timeSinceLastClick = lastClickTimes[cardIndex] ? now - lastClickTimes[cardIndex] : 1000;
-        lastClickTimes[cardIndex] = now;
-        
-        // Rapid clicking (< 400ms) = faster animation
-        if (timeSinceLastClick < 400) {
-          duration = 200;
-        } else {
-          duration = 380;
-        }
-      }
-      
-      lastClickTimes[cardIndex] = now;
-
+    // Flip-clock step: dir 1 = the top leaf (old letter) falls onto the bottom,
+    // revealing the next letter; dir -1 = the bottom leaf lifts back up.
+    function flipCardStep(cardIndex, dir) {
       const card = gameState.cards[cardIndex];
-      const currentLetter = card.letters[card.currentIndex];
-      const nextIndex = (card.currentIndex + 1) % card.letters.length;
-      const nextLetter = card.letters[nextIndex];
-      const afterNextIndex = (nextIndex + 1) % card.letters.length;
-      const afterNextLetter = card.letters[afterNextIndex];
-      const scene = notebook.closest('.card-scene');
-      const cardH = notebook.offsetHeight;
+      if (!card) return;
+      closeCardWheel();
+      setActiveCard(cardIndex);
+      const scene = document.querySelectorAll('#cardsWrapper .card-scene')[cardIndex];
+      const el = scene && scene.querySelector('.flap-card');
+      if (!el) return;
+      if (card.letters.length < 2) {
+        el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' },
+                    { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 220 });
+        return;
+      }
+      if (animatingCards.has(cardIndex)) {
+        const q = flipQueues[cardIndex] || (flipQueues[cardIndex] = []);
+        if (q.length < 3) q.push(dir);
+        return;
+      }
+      animatingCards.add(cardIndex);
 
-      // Pre-update the static scene to its post-flip state so renderCards()
-      // causes zero visible snap when the flying card lands
-      const previewCard = scene.querySelector('.preview-card');
-      const faceFront   = scene.querySelector('.face-front');
-      if (faceFront)   faceFront.textContent   = applyCaseTransform(nextLetter, cardIndex);
-      if (previewCard) previewCard.textContent = applyCaseTransform(afterNextLetter, cardIndex);
+      const n = card.letters.length;
+      const fromLetter = card.letters[card.currentIndex];
+      const newIndex = (card.currentIndex + dir + n) % n;
+      const fromText = applyCaseTransform(fromLetter, cardIndex);
+      const toText = applyCaseTransform(card.letters[newIndex], cardIndex);
+      const queued = (flipQueues[cardIndex] || []).length;
+      const total = flipDurationMs() * (queued ? 0.6 : 1); // rush through queued taps
+      const halfT = total / 2;
+      const topGlyph = el.querySelector('.half.top:not(.flap) .glyph');
+      const bottomGlyph = el.querySelector('.half.bottom:not(.flap) .glyph');
 
-      // Forward: show letter below binding (0→90°), hide above (90→180°)
-      const flyCard = makeFlyCard(card, cardH, currentLetter, cardIndex);
-      const letterEl = flyCard.querySelector('.fly-letter');
-      flyCard.style.transform = 'rotateX(0deg)';
-      scene.appendChild(flyCard);
+      // Next letter: the bottom leaf lifts up. Previous letter: the top leaf falls down.
+      const fall = dir !== 1;
+      const firstLeaf  = fall ? makeHalf('top', fromText, true)    : makeHalf('bottom', fromText, true);
+      const secondLeaf = fall ? makeHalf('bottom', toText, true)   : makeHalf('top', toText, true);
+      const cast = document.createElement('div');
+      cast.className = 'cast' + (fall ? '' : ' up');
+      // The half the first leaf uncovers already shows the new letter
+      if (fall) topGlyph.textContent = toText; else bottomGlyph.textContent = toText;
+      const firstTo   = fall ? 'rotateX(-90deg)' : 'rotateX(90deg)';
+      const secondFrom = fall ? 'rotateX(90deg)' : 'rotateX(-90deg)';
+      secondLeaf.style.transform = secondFrom;
+      el.append(cast, firstLeaf, secondLeaf);
 
-      animateFlyCard(flyCard, 0, 180, duration, (deg) => {
-        // Hide letter once card passes the binding (90°)
-        letterEl.style.visibility = deg < 90 ? 'visible' : 'hidden';
-      }, () => {
-        if (flyCard.parentNode) flyCard.parentNode.removeChild(flyCard);
+      const finish = () => {
+        if (fall) bottomGlyph.textContent = toText; else topGlyph.textContent = toText;
+        firstLeaf.remove(); secondLeaf.remove(); cast.remove();
 
         if (!card.flippedCards) card.flippedCards = [];
-        // Store letter AND the word that was active at the moment of flip
-        const wordAtFlip = gameState.cards.map((c, i) => c.letters[i === cardIndex ? c.currentIndex : c.currentIndex]).join('').toLowerCase();
-        card.flippedCards.push({ letter: currentLetter, word: wordAtFlip });
-        card.currentIndex = (card.currentIndex + 1) % card.letters.length;
-        // NOTE: do NOT clear flippedCards on cycle — backward wrap needs to remain possible
-
+        if (dir === 1) {
+          const wordAtFlip = gameState.cards.map(c => c.letters[c.currentIndex]).join('').toLowerCase();
+          card.flippedCards.push({ letter: fromLetter, word: wordAtFlip });
+        } else if (card.flippedCards.length) {
+          card.flippedCards.pop();
+        }
+        card.currentIndex = newIndex;
         animatingCards.delete(cardIndex);
-        setActiveCard(cardIndex);
-        renderCards();
-      });
-    }
 
-    function flipCardBackward(cardIndex, duration) {
-      if (animatingCards.has(cardIndex)) return;
-      closeCardWheel();
-      const card = gameState.cards[cardIndex];
+        const q = flipQueues[cardIndex];
+        if (q && q.length) { flipCardStep(cardIndex, q.shift()); return; }
+        // Re-render (photo state follows the word) once nothing is mid-flip
+        if (animatingCards.size === 0) renderCards();
+      };
 
-      animatingCards.add(cardIndex);
-
-      const now = performance.now();
-      if (duration === undefined) {
-        const timeSinceLastClick = lastClickTimes[cardIndex] ? now - lastClickTimes[cardIndex] : 1000;
-        lastClickTimes[cardIndex] = now;
-        duration = timeSinceLastClick < 400 ? 200 : 320;
-      }
-      lastClickTimes[cardIndex] = now;
-
-      // Always step one back sequentially (wraps z→b→a style)
-      const prevIndex = (card.currentIndex - 1 + card.letters.length) % card.letters.length;
-      const returningLetter = card.letters[prevIndex];
-      const hasFlippedCard = card.flippedCards && card.flippedCards.length > 0;
-
-      const wrapper = document.getElementById('cardsWrapper');
-      const scenes = wrapper.querySelectorAll('.card-scene');
-      const scene = scenes[cardIndex];
-      const notebook = scene ? scene.querySelector('.notebook') : null;
-
-      if (notebook && scene) {
-        const cardH = notebook.offsetHeight;
-
-        // Keep the scene completely frozen during backward animation —
-        // same principle as forward: static card unchanged, only flying card moves.
-        // State + re-render fire only in onDone once the card has fully landed.
-
-        const flyCard = makeFlyCard(card, cardH, returningLetter, cardIndex);
-        const letterEl = flyCard.querySelector('.fly-letter');
-        letterEl.style.visibility = 'hidden';
-        flyCard.style.transform = 'rotateX(180deg)';
-        scene.appendChild(flyCard);
-
-        animateFlyCard(flyCard, 180, 0, duration, (deg) => {
-          letterEl.style.visibility = deg < 90 ? 'visible' : 'hidden';
-        }, () => {
-          if (flyCard.parentNode) flyCard.parentNode.removeChild(flyCard);
-
-          // Pop from flipped stack if available, otherwise just step index back
-          if (hasFlippedCard) {
-            card.flippedCards.pop();
-          }
-          card.currentIndex = prevIndex;
-
-          animatingCards.delete(cardIndex);
-          setActiveCard(cardIndex);
-          renderCards();
-        });
-      } else {
-        if (hasFlippedCard) card.flippedCards.pop();
-        card.currentIndex = prevIndex;
-        animatingCards.delete(cardIndex);
-        setActiveCard(cardIndex);
-        renderCards();
-      }
+      const a1 = firstLeaf.animate([{ transform: 'rotateX(0deg)' }, { transform: firstTo }],
+        { duration: halfT, easing: 'cubic-bezier(.55,0,.9,.6)', fill: 'forwards' });
+      firstLeaf.querySelector('.shade').animate([{ opacity: 0 }, { opacity: 1 }], { duration: halfT, fill: 'forwards' });
+      cast.animate([{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }], { duration: total, fill: 'forwards' });
+      a1.onfinish = () => {
+        firstLeaf.style.visibility = 'hidden';
+        const a2 = secondLeaf.animate([{ transform: secondFrom }, { transform: 'rotateX(0deg)' }],
+          { duration: halfT, easing: 'cubic-bezier(.2,.6,.35,1.15)', fill: 'forwards' });
+        secondLeaf.querySelector('.shade').animate([{ opacity: 1 }, { opacity: 0 }], { duration: halfT, fill: 'forwards' });
+        a2.onfinish = finish;
+      };
     }
 
     // ── Letter Tracing Page ────────────────────────────────────────────────
@@ -4792,7 +4663,7 @@
       '#666666', // Gray
     ];
     // Build stamp — check Settings/About or window.FLASHABC_BUILD if Safari looks stale
-    const FLASHABC_BUILD = '410';
+    const FLASHABC_BUILD = '422';
     window.FLASHABC_BUILD = FLASHABC_BUILD;
     // Alphabet tab highlighter width (fixed)
     const TRACING_STROKE_WIDTH = 54;
@@ -4913,7 +4784,8 @@
       if (!page) return false;
       // Real device rotation only. Do not spin a portrait page into landscape.
       if (page.classList.contains('svg-double-land')) page.classList.remove('svg-double-land');
-      const wantPair = tracingMode === 'svg' && deviceIsLandscape();
+      // v413: the A | a toggle stays in every orientation, so landscape shows one letter too.
+      const wantPair = false;
       const changed = tracingSvgDouble !== wantPair;
       tracingSvgDouble = wantPair;
       page.classList.toggle('svg-pair', wantPair);
@@ -5314,11 +5186,13 @@
       const clearBtn = document.getElementById('tracingClearBtn');
       const br = clearBtn ? clearBtn.getBoundingClientRect() : null;
       const useBtn = br && br.width >= 8 && br.height >= 8;
+      // v413: trash is bottom-centre on SVG and top-left on DIY; dead zone = box around it.
+      if (!useBtn) { window._tracingClearDeadzone = null; return; }
       window._tracingClearDeadzone = {
-        left: (useBtn ? br.left : (nr.right - inset - btnW)) - pad,
-        top: (useBtn ? br.top : (nr.bottom - inset - btnH)) - pad,
-        right: nr.right,
-        bottom: nr.bottom
+        left: br.left - pad,
+        top: br.top - pad,
+        right: br.right + pad,
+        bottom: br.bottom + pad
       };
     }
 
@@ -5379,6 +5253,7 @@
         lockBtn.style.bottom = 'auto';
         lockBtn.classList.add('is-placed');
         updateTracingLockDeadzone();
+        positionTracingClearBtn();
         updateTracingClearDeadzone();
         positionTracingSvgCaseToggle();
         return;
@@ -5392,9 +5267,39 @@
       lockBtn.style.bottom = 'auto';
       lockBtn.classList.add('is-placed');
       updateTracingLockDeadzone();
+      positionTracingClearBtn();
       updateTracingClearDeadzone();
       positionTracingSvgCaseToggle();
     }
+    // v413: DIY puts the trash in the notebook's top-left corner (level with the lock).
+    // SVG keeps the CSS spot (bottom-centre).
+    function positionTracingClearBtn() {
+      const page = document.getElementById('tracingPage');
+      const notebook = document.getElementById('tracingNotebook');
+      const clearBtn = document.getElementById('tracingClearBtn');
+      const lockBtn = document.getElementById('tracingLockBtn');
+      if (!page || !notebook || !clearBtn) return;
+      if (tracingMode === 'svg') {
+        clearBtn.style.left = '';
+        clearBtn.style.top = '';
+        clearBtn.style.bottom = '';
+        clearBtn.style.marginLeft = '';
+        return;
+      }
+      const pr = page.getBoundingClientRect();
+      const nr = notebook.getBoundingClientRect();
+      if (nr.width < 20 || nr.height < 20) return;
+      let top = (nr.top - pr.top) + 16;
+      if (lockBtn && lockBtn.style.top) {
+        const n = parseFloat(lockBtn.style.top);
+        if (!isNaN(n)) top = n + (80 - 68) / 2;
+      }
+      clearBtn.style.top = Math.max(0, top) + 'px';
+      clearBtn.style.bottom = 'auto';
+      clearBtn.style.left = Math.max(0, (nr.left - pr.left) + 16) + 'px';
+      clearBtn.style.marginLeft = '0';
+    }
+    window.positionTracingClearBtn = positionTracingClearBtn;
     function positionTracingSvgCaseToggle() {
       const page = document.getElementById('tracingPage');
       const toggle = document.getElementById('tracingSvgCaseToggle');
@@ -5450,11 +5355,28 @@
         return;
       }
       updateTracingSvgIndex();
-      el.style.top = 'auto';
-      el.style.bottom = '16px';
-      el.style.left = '50%';
+      // v412: index sits top-left, just below the Aa/aa case toggle.
+      const toggle = document.getElementById('tracingSvgCaseToggle');
+      const lockBtn = document.getElementById('tracingLockBtn');
+      const notebook = document.getElementById('tracingNotebook');
+      let top = 16;
+      if (lockBtn && lockBtn.style.top) {
+        const n = parseFloat(lockBtn.style.top);
+        if (!isNaN(n)) top = n;
+      }
+      let left = notebook ? Math.max(0, notebook.offsetLeft + 8) : 8;
+      let centreUnder = false;
+      if (toggle && toggle.style.display !== 'none' && toggle.offsetHeight > 8) {
+        // v416: a little lower, centred under the A | a toggle.
+        top = toggle.offsetTop + toggle.offsetHeight + 16;
+        left = toggle.offsetLeft + toggle.offsetWidth / 2;
+        centreUnder = true;
+      }
+      el.style.top = top + 'px';
+      el.style.bottom = 'auto';
+      el.style.left = left + 'px';
       el.style.right = 'auto';
-      el.style.transform = 'translateX(-50%)';
+      el.style.transform = centreUnder ? 'translateX(-50%)' : 'none';
       el.style.display = 'flex';
       el.classList.add('is-placed');
     }
@@ -5665,10 +5587,12 @@
         if (hasInk) clearBtn.classList.add('is-visible');
         else clearBtn.classList.remove('is-visible');
       }
-      updateTracingClearDeadzone();
+      if (typeof positionTracingLockBtn === 'function') positionTracingLockBtn();
+      else updateTracingClearDeadzone();
     }
 
     let tracingClearAt = 0;
+    const TRACING_CLEAR_PAUSE_MS = 700;
     function clearTracing() {
       const now = Date.now();
       if (now - tracingClearAt < 400) return;
@@ -7758,6 +7682,13 @@
 
       function startDraw(e) {
         e.preventDefault();
+        // v415: short pause after Delete. The trash hides as soon as the page is
+        // cleared, so the same tap (or the mouse event iPad sends after it) would
+        // otherwise land on the canvas and pull the pencil onto the trash spot.
+        if (typeof tracingClearAt === 'number' && Date.now() - tracingClearAt < TRACING_CLEAR_PAUSE_MS) {
+          if (e.changedTouches && e.changedTouches[0]) tracingIgnoreTouchId = e.changedTouches[0].identifier;
+          return;
+        }
         if (e.changedTouches && e.changedTouches.length) {
           if (tracingDrawTouchId != null && !drawTouchStillDown(e)) {
             resetTracingPointerState();
@@ -7896,6 +7827,7 @@
       const live = tracingToolLiveEl();
       if (!live) return;
       live.classList.remove('is-follow-draw', 'is-follow-erase');
+      live.classList.toggle('home-right', tracingToolMode === 'erase');
       live.style.left = '';
       live.style.top = '';
       live.style.bottom = '';
@@ -7971,7 +7903,8 @@
       const eraseBtn = document.getElementById('tracingToolErase');
       const live = tracingToolLiveEl();
       const dock = document.getElementById('tracingToolStack');
-      if (drawBtn && eraseBtn && live && dock) {
+      const dockRight = document.getElementById('tracingToolStackRight');
+      if (drawBtn && eraseBtn && live && dock && dockRight) {
         const front = tracingToolMode === 'draw' ? drawBtn : eraseBtn;
         const back  = tracingToolMode === 'draw' ? eraseBtn : drawBtn;
         front.classList.add('is-front');
@@ -7992,7 +7925,8 @@
           back.setAttribute('aria-label', 'Switch to pencil');
         }
         if (front.parentNode !== live) live.appendChild(front);
-        if (back.parentNode !== dock) dock.appendChild(back);
+        const backHome = back === eraseBtn ? dockRight : dock;
+        if (back.parentNode !== backHome) backHome.appendChild(back);
       }
       const cDraw  = document.getElementById('cursorIconDraw');
       const cErase = document.getElementById('cursorIconErase');
@@ -10022,6 +9956,7 @@
       }
 
       // Build constrained cards from the word set
+      currentUnitName = unit.name || '';
       buildUnitCards(words);
 
       // Turn on photo mode if photos exist
