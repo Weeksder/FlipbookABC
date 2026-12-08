@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="flashabc-build" content="436">
+<meta name="flashabc-build" content="438">
 
 <!-- Standalone Home Screen web app (iOS / iPadOS / Android) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -397,6 +397,7 @@
   }
   .flap-card.wide   { width: calc(var(--card-w) * var(--wide-mult)); }
   .flap-card.narrow { width: calc(var(--card-w) * var(--narrow-mult)); }
+  .flap-card.first-boost { width: calc(var(--card-w) * var(--first-mult, 1)); }
   .flap-card.consonant   { color: #3b82f6; }
   .flap-card.vowel       { color: #ef4444; }
   .flap-card.word-ending { color: #f59e0b; }
@@ -429,6 +430,9 @@
     /* Letters stretched about 30% taller around their baseline */
     transform-origin: 50% calc(50% + var(--ink-b, 0.27) * 1em);
     transform: translateY(calc(var(--card-font) * var(--ink-a, 0.26) * var(--letter-stretch, 1.12) - var(--ink-b, 0.27) * 1em)) scaleY(var(--letter-stretch, 1.12));
+  }
+  .flap-card .glyph.blank {
+    transform: translateY(calc(var(--card-font) * var(--ink-a, 0.26) * var(--letter-stretch, 1.12) - var(--ink-b, 0.27) * 1em)) scaleY(var(--letter-stretch, 1.12)) scaleX(var(--blank-scale, 0.6));
   }
   .flap-card.word-ending .glyph { font-size: var(--we-font); }
   .flap-card .half.top .glyph    { top: 0; }
@@ -469,6 +473,7 @@
   }
   .photo-in-slot.wide   { width: calc(var(--card-w) * var(--wide-mult)); }
   .photo-in-slot.narrow { width: calc(var(--card-w) * var(--narrow-mult)); }
+  .photo-in-slot.first-boost { width: calc(var(--card-w) * var(--first-mult, 1)); }
   .photo-in-slot.has-photo { background: #fff8ee; border: 2px solid #c8b89a; overflow: hidden; }
 
   /* Card Label — original piano-key button, now sitting under its card */
@@ -2190,7 +2195,7 @@
 
   <!-- ── Letter Tracing Page ── -->
   <div id="tracingPage" style="display:none;position:fixed;inset:0;z-index:50000;background:#fdf8f0;flex-direction:column;overflow:hidden;">
-    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 436</div>
+    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 438</div>
 
     <!-- Single combined header row: back | centred tabs | controls -->
     <div id="tracingTabBar" style="display:flex;align-items:flex-end;padding:8px 12px 0;background:#8b6f47;flex-shrink:0;">
@@ -4372,6 +4377,13 @@
         const vowelSet = upper ? 'AEIOU' : 'aeiou';
         let asc = 0, desc = 0, wid = 0, widV = 0;
         for (const ch of vowelSet) widV = Math.max(widV, inkCanvasCtx.measureText(ch).width / fs);
+        // Capitals, for the first card in "Sentence" (first letter capital) mode
+        let widCapC = 0, widCapV = 0;
+        for (const ch of 'MW') widCapC = Math.max(widCapC, inkCanvasCtx.measureText(ch).width / fs);
+        for (const ch of 'AEIOU') widCapV = Math.max(widCapV, inkCanvasCtx.measureText(ch).width / fs);
+        const mb = inkCanvasCtx.measureText('_');
+        let widBlank = (mb.actualBoundingBoxLeft + mb.actualBoundingBoxRight) / fs;
+        if (!isFinite(widBlank) || !widBlank) widBlank = mb.width / fs;
         for (const ch of tall) asc = Math.max(asc, inkCanvasCtx.measureText(ch).actualBoundingBoxAscent / fs);
         for (const ch of deep) desc = Math.max(desc, inkCanvasCtx.measureText(ch).actualBoundingBoxDescent / fs);
         for (const ch of wide) wid = Math.max(wid, inkCanvasCtx.measureText(ch).width / fs);
@@ -4379,7 +4391,7 @@
         if (!isFinite(desc)) desc = 0.22;
         if (!isFinite(wid) || !wid) wid = 0.9;
         if (!isFinite(widV) || !widV) widV = wid * 0.7;
-        inkCache[key] = { a, b, asc, desc, wid, widV };
+        inkCache[key] = { a, b, asc, desc, wid, widV, widBlank, widCapC: widCapC || wid, widCapV: widCapV || widV };
       }
       const st = document.documentElement.style;
       st.setProperty('--ink-a', inkCache[key].a.toFixed(4));
@@ -4407,11 +4419,13 @@
         cards.every(c => c.type === 'consonant' || c.type === 'vowel' || c.type === 'silent-e') &&
         cards.some(isVowelSoundCard) && cards.some(c => c.type === 'consonant');
     }
-    function cardWidthMult(c, short, wideMult, narrowMult) {
-      if (short) return isVowelSoundCard(c) ? vowelCardMult : 1;
+    let firstCardBoost = 1;          // Sentence mode: the capital on card 1 gets a wider card
+    function cardWidthMult(c, short, wideMult, narrowMult, i) {
+      if (short) return (isVowelSoundCard(c) ? vowelCardMult : 1) * (i === 0 ? firstCardBoost : 1);
       return c.isWide ? wideMult : c.isNarrow ? narrowMult : 1;
     }
-    function cardSizeClass(c, short) {
+    function cardSizeClass(c, short, i) {
+      if (short && i === 0 && firstCardBoost > 1) return ' first-boost';
       if (short) return isVowelSoundCard(c) ? ' narrow' : '';
       return c.isWide ? ' wide' : c.isNarrow ? ' narrow' : '';
     }
@@ -4432,10 +4446,16 @@
         // Vowel card just wide enough for its widest letter, compared with m / w
         vowelCardMult = Math.max(0.6, Math.min(0.88, ink.widV / ink.wid + 0.04));
       }
+      const sentence = CASE_MODES[currentCaseMode] === 'Sentence';
+      firstCardBoost = 1;
+      if (short && sentence) {
+        const c0 = gameState.cards[0];
+        firstCardBoost = isVowelSoundCard(c0) ? Math.max(1, ink.widCapV / ink.widV) : Math.max(1, ink.widCapC / ink.wid);
+      }
       const narrowMult = short ? vowelCardMult : 0.82; // 0.82: same narrow width as the demo
       const n = gameState.cards.length || 1;
       let units = 0;
-      gameState.cards.forEach(c => { units += cardWidthMult(c, short, wideMult, narrowMult); });
+      gameState.cards.forEach((c, i) => { units += cardWidthMult(c, short, wideMult, narrowMult, i); });
       const landscape = window.innerWidth > window.innerHeight;
       const photoOut = photoCardVisible && photoMode === 'out';
       const photoIn  = photoCardVisible && photoMode === 'in';
@@ -4480,15 +4500,17 @@
       const STRETCH = 1.12;
       const reach = Math.max(ink.asc - ink.a, ink.desc + ink.a);       // em, from the hinge
       const HMARGIN = 0.49;   // tall letters and tails stop just inside the card (0.5 = touching)
-      let byWidth;
-      if (short) {
-        // Each card only has to hold its own kind of letter
-        byWidth = Math.min((cw * 0.99) / ink.wid, (cw * vowelCardMult * 0.99) / ink.widV);   // v436: was 0.86, 0.94, 0.975
-      } else {
-        const minCardW = gameState.cards.reduce((m, c) =>
-          Math.min(m, cw * cardWidthMult(c, false, wideMult, narrowMult)), cw);
-        byWidth = (minCardW * 0.99) / ink.wid;   // v436: was 0.86, 0.94, 0.975
-      }
+      // Widest letter each card can show must fit inside it. In "Sentence" mode
+      // the first card shows a capital, so it is measured with M / W (or A E I O U).
+      let byWidth = Infinity;
+      gameState.cards.forEach((c, i) => {
+        const vow = short && isVowelSoundCard(c);
+        let w = vow ? ink.widV : ink.wid;
+        if (sentence && i === 0) w = Math.max(w, vow ? ink.widCapV : ink.widCapC);
+        const cardW = cw * cardWidthMult(c, short, wideMult, narrowMult, i);
+        byWidth = Math.min(byWidth, (cardW * 0.99) / w);
+      });
+      if (!isFinite(byWidth)) byWidth = (cw * 0.99) / ink.wid;
       if (landscape) {
         // v436: width sets the size (widest letter almost touches the sides).
         // If a tall letter or tail would leave the card, the card grows taller,
@@ -4504,6 +4526,9 @@
       st.setProperty('--card-h', ch.toFixed(1) + 'px');
       st.setProperty('--card-font', letterFont.toFixed(1) + 'px');
       st.setProperty('--narrow-mult', String(narrowMult));
+      if (gameState.cards[0]) st.setProperty('--first-mult', cardWidthMult(gameState.cards[0], short, wideMult, narrowMult, 0).toFixed(4));
+      // Blank line: no wider than about 80% of the widest vowel, so it stays inside a vowel card
+      st.setProperty('--blank-scale', Math.min(1, (ink.widV * 0.8) / (ink.widBlank || 1)).toFixed(3));
       st.setProperty('--we-font', (letterFont * 0.645).toFixed(1) + 'px');
       st.setProperty('--gap', gap.toFixed(1) + 'px');
       st.setProperty('--label-font', Math.max(12, Math.min(26, ch * 0.06)).toFixed(1) + 'px');
@@ -4515,12 +4540,18 @@
       if (cc) new ResizeObserver(() => layoutFlipCards()).observe(cc);
     }
 
+    // The blank "_" is squeezed sideways so it fits a narrow vowel card
+    function setGlyphText(g, text) {
+      g.textContent = text;
+      g.classList.toggle('blank', text === '_');
+    }
+
     function makeHalf(pos, text, isFlap) {
       const h = document.createElement('div');
       h.className = 'half ' + pos + (isFlap ? ' flap' : '');
       const g = document.createElement('div');
       g.className = 'glyph';
-      g.textContent = text;
+      setGlyphText(g, text);
       h.appendChild(g);
       if (isFlap) {
         const s = document.createElement('div');
@@ -4533,7 +4564,7 @@
     // Change a card's letter with no animation (scroller, jumps)
     function setCardFace(scene, letter, cardIndex) {
       const text = applyCaseTransform(letter, cardIndex);
-      scene.querySelectorAll('.flap-card > .half:not(.flap) > .glyph').forEach(g => { g.textContent = text; });
+      scene.querySelectorAll('.flap-card > .half:not(.flap) > .glyph').forEach(g => { setGlyphText(g, text); });
     }
 
     function renderCards() {
@@ -4554,7 +4585,7 @@
       gameState.cards.forEach((cardData, cardIndex) => {
         const scene = document.createElement('div');
         scene.className = 'card-scene';
-        const sizeClass = cardSizeClass(cardData, cardsShortLayout);
+        const sizeClass = cardSizeClass(cardData, cardsShortLayout, cardIndex);
 
         // Photo "In" mode: photo shows above the card column it was added on
         if (photoIn) {
@@ -4774,14 +4805,14 @@
       const cast = document.createElement('div');
       cast.className = 'cast' + (fall ? '' : ' up');
       // The half the first leaf uncovers already shows the new letter
-      if (fall) topGlyph.textContent = toText; else bottomGlyph.textContent = toText;
+      setGlyphText(fall ? topGlyph : bottomGlyph, toText);
       const firstTo   = fall ? 'rotateX(-90deg)' : 'rotateX(90deg)';
       const secondFrom = fall ? 'rotateX(90deg)' : 'rotateX(-90deg)';
       secondLeaf.style.transform = secondFrom;
       el.append(cast, firstLeaf, secondLeaf);
 
       const finish = () => {
-        if (fall) bottomGlyph.textContent = toText; else topGlyph.textContent = toText;
+        setGlyphText(fall ? bottomGlyph : topGlyph, toText);
         firstLeaf.remove(); secondLeaf.remove(); cast.remove();
 
         if (!card.flippedCards) card.flippedCards = [];
@@ -4843,7 +4874,7 @@
       '#666666', // Gray
     ];
     // Build stamp — check Settings/About or window.FLASHABC_BUILD if Safari looks stale
-    const FLASHABC_BUILD = '436';
+    const FLASHABC_BUILD = '438';
     window.FLASHABC_BUILD = FLASHABC_BUILD;
     // Alphabet tab highlighter width (fixed)
     const TRACING_STROKE_WIDTH = 54;
