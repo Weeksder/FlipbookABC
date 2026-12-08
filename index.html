@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="flashabc-build" content="438">
+<meta name="flashabc-build" content="448">
 
 <!-- Standalone Home Screen web app (iOS / iPadOS / Android) -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1036,7 +1036,8 @@
     font-size: 0.85rem;
     line-height: 1.5;
   }
-</style>
+  @media print { #customRowBands { display: none !important; } }
+  </style>
 </head>
 <body>
   <!-- Photo Gallery backdrop -->
@@ -1719,6 +1720,9 @@
       position: absolute;
       z-index: 8;
       touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
       background: transparent;
       pointer-events: none;
       -webkit-user-select: none;
@@ -1956,9 +1960,11 @@
       height: 32px;
       padding: 4px 0;
       background: transparent;
-      white-space: pre;
-      word-wrap: normal;
-      overflow-wrap: normal;
+      /* v440: long text wraps onto the next line so all of it stays visible */
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      overflow-x: hidden;
     }
     #customWordEditorInput::-webkit-scrollbar { display: none; }
 
@@ -2195,7 +2201,7 @@
 
   <!-- ── Letter Tracing Page ── -->
   <div id="tracingPage" style="display:none;position:fixed;inset:0;z-index:50000;background:#fdf8f0;flex-direction:column;overflow:hidden;">
-    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 438</div>
+    <div id="flashabcBuildBadge" style="position:absolute;right:8px;bottom:6px;z-index:60;font:600 10px/1 Arial,sans-serif;color:#b0a898;opacity:0.85;pointer-events:none;">build 448</div>
 
     <!-- Single combined header row: back | centred tabs | controls -->
     <div id="tracingTabBar" style="display:flex;align-items:flex-end;padding:8px 12px 0;background:#8b6f47;flex-shrink:0;">
@@ -2250,10 +2256,16 @@
         autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"
         style="font-family:'Comic Sans MS', 'Chalkboard SE', cursive;font-size:1rem;font-weight:700;color:#5a4a32;padding:4px 9px;border:2px solid #c8b89a;border-radius:8px;background:white;outline:none;width:100px;"
         oninput="onTracingWordInput(this.value)">
+      <!-- v443: Blank sheet: fewer / more lines -->
+      <div id="blankRowsBtns" style="display:none;align-items:center;gap:6px;">
+        <span style="font-size:0.85rem;font-weight:700;color:#5a4a32;">Lines</span>
+        <button type="button" id="blankRowsMinus" onclick="changeBlankRows(-1)" aria-label="Fewer lines" style="background:transparent;border:2px solid #8b6f47;color:#8b6f47;font-size:1.2rem;font-weight:700;border-radius:8px;cursor:pointer;min-width:40px;height:34px;line-height:1;">−</button>
+        <button type="button" id="blankRowsPlus" onclick="changeBlankRows(1)" aria-label="More lines" style="background:transparent;border:2px solid #8b6f47;color:#8b6f47;font-size:1.2rem;font-weight:700;border-radius:8px;cursor:pointer;min-width:40px;height:34px;line-height:1;">+</button>
+      </div>
       <div id="customWordEditor" role="dialog" aria-label="Custom word">
         <div id="customWordEditorCard">
           <button type="button" id="customWordEditorClose" aria-label="Clear text">×</button>
-          <textarea id="customWordEditorInput" rows="1" wrap="off" placeholder="e.g. Hello"
+          <textarea id="customWordEditorInput" rows="1" wrap="soft" placeholder="e.g. Hello"
             autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false"
             enterkeyhint="return"></textarea>
         </div>
@@ -4874,7 +4886,7 @@
       '#666666', // Gray
     ];
     // Build stamp — check Settings/About or window.FLASHABC_BUILD if Safari looks stale
-    const FLASHABC_BUILD = '438';
+    const FLASHABC_BUILD = '448';
     window.FLASHABC_BUILD = FLASHABC_BUILD;
     // Alphabet tab highlighter width (fixed)
     const TRACING_STROKE_WIDTH = 54;
@@ -5956,7 +5968,48 @@
     } catch (e) {}
     let customGuideSaved = null;
 
+    // v439: when the text needs more room, add rows and shrink lines and letters together.
+    // 0 = use the chosen 4 / 6 row layout as it is.
+    let customFitRows = 0;
+    // v443: "Blank" sheet = the custom page with no words; + / - add or remove rows
+    let customBlank = false;
+    let customBlankExtra = 0;
+    let customLastStopped = false;
+    const CUSTOM_ROW_TOP = 0.915;      // first top line
+    const CUSTOM_ROW_RISE = 23.849;    // top line to baseline at scale 1
+    const CUSTOM_ROW_MID = 11.899;     // dashed middle line to baseline at scale 1
+    const CUSTOM_ROW_PITCH = 36.093;   // baseline to baseline at scale 1
+    const CUSTOM_MAX_ROWS = 8; // v445: Eric's cap for Custom and Blank
+    function customMaxBottom(land) { return land ? 169.2 : 205.3; }
+    // The 36 guide lines in the page: solid ones for top and baseline, dashed for the middle
+    let customLinePoolCache = null;
+    function customLinePools() {
+      if (customLinePoolCache) return customLinePoolCache;
+      const solid = [], dashed = [];
+      for (let i = 0; i < 36; i++) {
+        const el = document.getElementById('customRed' + i);
+        if (!el) continue;
+        const da = (el.style && el.style.strokeDasharray) || el.getAttribute('stroke-dasharray') || 'none';
+        (da && da !== 'none' ? dashed : solid).push(el.id);
+      }
+      customLinePoolCache = { solid: solid, dashed: dashed };
+      return customLinePoolCache;
+    }
+    function customFitPreset(n, land) {
+      const s = (customMaxBottom(land) - CUSTOM_ROW_TOP) / (CUSTOM_ROW_RISE + (n - 1) * CUSTOM_ROW_PITCH);
+      const rows = [], lines = [];
+      const pools = customLinePools();
+      for (let i = 0; i < n; i++) {
+        const base = CUSTOM_ROW_TOP + CUSTOM_ROW_RISE * s + i * CUSTOM_ROW_PITCH * s;
+        rows.push(base);
+        lines.push([pools.solid[i * 2], base - CUSTOM_ROW_RISE * s]);
+        lines.push([pools.dashed[i], base - CUSTOM_ROW_MID * s]);
+        lines.push([pools.solid[i * 2 + 1], base]);
+      }
+      return { scale: s, gap: 4.4 * s, space: 9 * s, landBands: n, rows: rows, lines: lines };
+    }
     function customPreset() {
+      if (customFitRows > 0) return customFitPreset(customFitRows, !!customSheetLandscape);
       return CUSTOM_ROW_PRESETS[customRowLayout] || CUSTOM_ROW_PRESETS['4'];
     }
 
@@ -6118,6 +6171,13 @@
       const nLines = (land ? preset.landBands : preset.rows.length) * 3;
       const keep = {};
       for (let b = 0; b < nLines; b++) keep[preset.lines[b][0]] = preset.lines[b][1];
+      // v446: the heavier red always goes on the baseline (lowest line of each row)
+      const baseIds = {};
+      for (let b = 0; b + 2 < nLines; b += 3) {
+        let lo = b;
+        for (let k = b + 1; k <= b + 2; k++) if (preset.lines[k][1] > preset.lines[lo][1]) lo = k;
+        baseIds[preset.lines[lo][0]] = true;
+      }
       paintCustomRowButtons();
       for (let i = 0; i < 36; i++) {
         const el = document.getElementById('customRed' + i);
@@ -6128,11 +6188,42 @@
           continue;
         }
         el.removeAttribute('display');
+        el.style.strokeOpacity = baseIds[el.id] ? '0.4' : '0.2';
         const lx0 = x0 - CUSTOM_GROUP_X;
         const lx1 = x1 - CUSTOM_GROUP_X;
         const ly = py - CUSTOM_GROUP_Y;
         el.setAttribute('d', 'M ' + lx0.toFixed(3) + ' ' + ly.toFixed(3) + ' H ' + lx1.toFixed(3));
         el.removeAttribute('transform');
+      }
+      paintCustomRowBands(preset, nLines, x0, x1);
+    }
+
+    // v445: on the Blank sheet, a pale band fills each writing row (top line to baseline)
+    // so it is easy to see where one row ends and the next begins
+    function paintCustomRowBands(preset, nLines, x0, x1) {
+      const first = document.getElementById('customRed0');
+      if (!first || !first.parentNode) return;
+      let g = document.getElementById('customRowBands');
+      if (!g) {
+        g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('id', 'customRowBands');
+        first.parentNode.insertBefore(g, first.parentNode.firstChild);
+      }
+      while (g.firstChild) g.removeChild(g.firstChild);
+      if (typeof worksheetSheetId !== 'function' || worksheetSheetId() !== 'blank') return;
+      const lx0 = x0 - CUSTOM_GROUP_X;
+      const w = x1 - x0;
+      for (let b = 0; b + 2 < nLines; b += 3) {
+        const ys = [preset.lines[b][1], preset.lines[b + 1][1], preset.lines[b + 2][1]];
+        const top = Math.min.apply(null, ys) - CUSTOM_GROUP_Y;
+        const bot = Math.max.apply(null, ys) - CUSTOM_GROUP_Y;
+        const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        r.setAttribute('x', lx0.toFixed(3));
+        r.setAttribute('y', top.toFixed(3));
+        r.setAttribute('width', w.toFixed(3));
+        r.setAttribute('height', (bot - top).toFixed(3));
+        r.setAttribute('fill', '#f8f8f8'); // v447: even fainter gray (screen only, never printed)
+        g.appendChild(r);
       }
     }
 
@@ -6180,7 +6271,9 @@
         .replace(/[\u2010\u2011\u2013\u2014\u2212]/g, '-')
         .replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, ' ')
         .replace(/[\u200b\ufeff]/g, '')
-        .replace(/[^A-Za-z'\-\n ]/g, '')
+        .replace(/[\u201c\u201d\u201e\u00ab\u00bb]/g, '"')
+        .replace(/\u2026/g, '...')
+        .replace(/[^A-Za-z'\-\n .,!?:;"()]/g, '')
         .replace(/ {2,}/g, ' ')
         .replace(/^[ ]+/gm, '')
         .slice(0, 240);
@@ -6190,9 +6283,17 @@
       const wordLbl = document.getElementById('tracingWordLabel');
       const wordInp = document.getElementById('tracingWordInput');
       if (!wordLbl || !wordInp) return;
-      const onCustom = tracingMode === 'worksheet' && worksheetSheet === 'custom';
+      const onBlank = tracingMode === 'worksheet' && worksheetSheet === 'custom' && customBlank;
+      const onCustom = tracingMode === 'worksheet' && worksheetSheet === 'custom' && !customBlank;
       const onDiy = tracingMode === 'manual';
+      const blankBtns = document.getElementById('blankRowsBtns');
+      if (blankBtns) blankBtns.style.display = onBlank ? 'flex' : 'none';
       if (!onCustom && typeof closeCustomWordEditor === 'function') closeCustomWordEditor();
+      if (onBlank) {
+        wordLbl.style.display = 'none';
+        wordInp.style.display = 'none';
+        return;
+      }
       if (onCustom) {
         wordLbl.style.display = '';
         wordInp.style.display = '';
@@ -6405,6 +6506,44 @@
       return g;
     }
 
+    // v439: punctuation in the same light grey dotted style as the hyphen.
+    // y = 0 is the baseline, -11.9 the dashed middle line, -23.8 the top line.
+    const CUSTOM_PUNCT = '.,!?:;"()';
+    function makeCustomPunct(ch) {
+      const g = document.createElementNS(CUSTOM_SVG_NS, 'g');
+      function dot(x, y) {
+        const c = document.createElementNS(CUSTOM_SVG_NS, 'circle');
+        c.setAttribute('cx', String(x));
+        c.setAttribute('cy', String(y));
+        c.setAttribute('r', '0.75');
+        c.setAttribute('fill', '#c0c0c0');
+        c.setAttribute('stroke', 'none');
+        g.appendChild(c);
+      }
+      function line(d) {
+        const p = document.createElementNS(CUSTOM_SVG_NS, 'path');
+        p.setAttribute('d', d);
+        p.setAttribute('fill', 'none');
+        p.setAttribute('stroke', '#c0c0c0');
+        p.setAttribute('stroke-width', '1.15');
+        p.setAttribute('stroke-linecap', 'round');
+        p.setAttribute('stroke-dasharray', '1.15,2.3');
+        g.appendChild(p);
+      }
+      switch (ch) {
+        case '.': dot(0.9, -0.75); break;
+        case ',': dot(1.1, -0.85); line('M 1.75,-0.6 C 1.75,0.9 1.2,2.3 0.2,3.4'); break;
+        case '!': line('M 1,-23 V -6.2'); dot(1, -0.75); break;
+        case '?': line('M 0.3,-18.6 C 0.5,-23.6 9.4,-24.4 9.4,-18.4 C 9.4,-14.4 4.8,-13.6 4.8,-9.4 V -6.4'); dot(4.8, -0.75); break;
+        case ':': dot(0.9, -10.6); dot(0.9, -0.75); break;
+        case ';': dot(1.1, -10.6); dot(1.1, -0.85); line('M 1.75,-0.6 C 1.75,0.9 1.2,2.3 0.2,3.4'); break;
+        case '"': line('M 0.35,-19.2 C 0.55,-16.8 1.7,-15.4 2.35,-14.2'); line('M 3.85,-19.2 C 4.05,-16.8 5.2,-15.4 5.85,-14.2'); break;
+        case '(': line('M 5,-24 C -1.2,-17 -1.2,-1.5 5,5.2'); break;
+        case ')': line('M 0.2,-24 C 6.4,-17 6.4,-1.5 0.2,5.2'); break;
+      }
+      return g;
+    }
+
     function makeCustomPeriod() {
       const g = document.createElementNS(CUSTOM_SVG_NS, 'g');
       const c = document.createElementNS(CUSTOM_SVG_NS, 'circle');
@@ -6474,6 +6613,9 @@
       let special = false;
       if (ch === "'") {
         g = makeCustomApostrophe();
+        special = true;
+      } else if (CUSTOM_PUNCT.indexOf(ch) >= 0) {
+        g = makeCustomPunct(ch);
         special = true;
       } else if (ch === '-') {
         g = makeCustomHyphen();
@@ -6562,6 +6704,7 @@
       }
       while (host.firstChild) host.removeChild(host.firstChild);
       if (!raw) {
+        customLastStopped = false;
         drawCustomExample(host);
         customEditorShown = '';
         customEditorMap = null;
@@ -6671,9 +6814,32 @@
         x += customWordGap();
         i = j;
       }
+      customLastStopped = stopped;
       customEditorShown = raw;
       customEditorMap = null;
       return { shown: raw, posToRaw: null, fitted: raw };
+    }
+
+    // Lay the text out; if it does not fit, add a row (smaller scale) until it does (12 rows max)
+    function renderCustomWordFit(text) {
+      const land = !!customSheetLandscape;
+      const base = CUSTOM_ROW_PRESETS[customRowLayout] || CUSTOM_ROW_PRESETS['4'];
+      const baseRows = land ? base.landBands : base.rows.length;
+      function useRows(n) {
+        if (n === customFitRows) return;
+        customFitRows = n;
+        Object.keys(customGlyphCache).forEach(function (k) { delete customGlyphCache[k]; });
+        applyCustomGuideFrame(land);
+      }
+      useRows(0);
+      customLastStopped = false;
+      let res = renderCustomWord(text);
+      for (let n = baseRows + 1; customLastStopped && n <= CUSTOM_MAX_ROWS; n++) {
+        useRows(n);
+        customLastStopped = false;
+        res = renderCustomWord(text);
+      }
+      return res;
     }
 
     function shownCaret(map, rawPos) {
@@ -6687,14 +6853,16 @@
     function sizeCustomWordEditor() {
       const ta = document.getElementById('customWordEditorInput');
       if (!ta) return;
-      const lines = Math.max(1, (ta.value.match(/\n/g) || []).length + 1);
+      // v440: count wrapped lines too (scrollHeight), up to 8 lines before it scrolls
+      ta.style.height = '40px';
+      const lines = Math.max(1, Math.round((ta.scrollHeight - 8) / 32));
       const shown = Math.min(lines, 8);
       ta.style.height = (shown * 32 + 8) + 'px';
       ta.style.overflowY = lines > shown ? 'auto' : 'hidden';
     }
 
     function customSheetActive() {
-      return tracingMode === 'worksheet' && worksheetSheet === 'custom';
+      return tracingMode === 'worksheet' && worksheetSheet === 'custom' && !customBlank;
     }
 
     function placeCustomWordEditor() {
@@ -6705,8 +6873,10 @@
       const fr = field.getBoundingClientRect();
       const pr = page.getBoundingClientRect();
       if (fr.width < 2 || pr.width < 2) return;
-      let width = fr.width;
-      let left = fr.left - pr.left;
+      // v440: phones get the full screen width; tablets and PCs 30% wider than the field
+      const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
+      let width = phone ? pr.width - 8 : fr.width * 1.3;
+      let left = phone ? 4 : fr.left - pr.left;
       const maxW = Math.max(80, pr.width - 8);
       if (width > maxW) width = maxW;
       if (left < 4) left = 4;
@@ -6771,9 +6941,48 @@
       return map[pos];
     }
 
+    function renderCustomBlank() {
+      const land = !!customSheetLandscape;
+      const base = CUSTOM_ROW_PRESETS[customRowLayout] || CUSTOM_ROW_PRESETS['4'];
+      const baseRows = land ? base.landBands : base.rows.length;
+      const extra = Math.max(0, Math.min(customBlankExtra, CUSTOM_MAX_ROWS - baseRows));
+      const n = extra > 0 ? baseRows + extra : 0;
+      if (n !== customFitRows) {
+        customFitRows = n;
+        Object.keys(customGlyphCache).forEach(function (k) { delete customGlyphCache[k]; });
+      }
+      applyCustomGuideFrame(land);
+      const host = document.getElementById('customWordGlyphs');
+      if (host) while (host.firstChild) host.removeChild(host.firstChild);
+      customLastStopped = false;
+      const minus = document.getElementById('blankRowsMinus');
+      const plus = document.getElementById('blankRowsPlus');
+      if (minus) minus.disabled = extra <= 0;
+      if (plus) plus.disabled = baseRows + extra >= CUSTOM_MAX_ROWS;
+      if (typeof paintWorksheetInk === 'function') paintWorksheetInk();
+    }
+
+    function changeBlankRows(d) {
+      const land = !!customSheetLandscape;
+      const base = CUSTOM_ROW_PRESETS[customRowLayout] || CUSTOM_ROW_PRESETS['4'];
+      const baseRows = land ? base.landBands : base.rows.length;
+      const next = Math.max(0, Math.min(customBlankExtra + d, CUSTOM_MAX_ROWS - baseRows));
+      if (next === customBlankExtra) return;
+      customBlankExtra = next;
+      // Lines move, so marks drawn on the old lines are cleared
+      worksheetInkStore.custom = [];
+      worksheetInkStore._active = null;
+      worksheetInkPointerId = null;
+      window._worksheetPdfBlob = null;
+      worksheetPdfPromise = null;
+      renderCustomBlank();
+      if (tracingMode === 'worksheet' && typeof isIosPrint === 'function' && isIosPrint()) prepareWorksheetPrintPdf();
+    }
+
     function applyCustomWordInput(val, opt) {
+      if (customBlank && worksheetSheet === 'custom') { renderCustomBlank(); return; }
       const clean = sanitizeCustomWord(val);
-      renderCustomWord(clean);
+      renderCustomWordFit(clean);
       customWord = clean;
       const input = document.getElementById('tracingWordInput');
       const preview = customWord.replace(/\n/g, ' ');
@@ -8437,7 +8646,7 @@
       const btn = document.getElementById('tracingWheelWrap');
       if (!btn) return;
       if (tracingMode === 'worksheet') {
-        const item = worksheetWheelItems().find(function (x) { return x.id === worksheetSheet; });
+        const item = worksheetWheelItems().find(function (x) { return x.id === worksheetSheetId(); });
         btn.textContent = item ? item.label : 'Select';
       } else {
         btn.textContent = 'Select';
@@ -8460,7 +8669,7 @@
     function tracingNavWorksheet(dir) {
       const items = worksheetWheelItems();
       if (!items.length) return;
-      let idx = items.findIndex(function (x) { return x.id === worksheetSheet; });
+      let idx = items.findIndex(function (x) { return x.id === worksheetSheetId(); });
       if (idx < 0) idx = 0;
       setWorksheetSheet(items[(idx + dir + items.length) % items.length].id);
     }
@@ -8611,6 +8820,10 @@
 
     function activateWorksheetMode() {
       tracingMode = 'worksheet';
+      // v439: leave the SVG tab's side-by-side state behind
+      const tp = document.getElementById('tracingPage');
+      if (tp) tp.classList.remove('svg-pair');
+      tracingSvgDouble = false;
       window._svgPortraitOk = true;
       if (typeof window.checkAppOrientation === 'function') window.checkAppOrientation();
       if (typeof cancelTracingSpeech === 'function') cancelTracingSpeech();
@@ -8620,6 +8833,7 @@
       applyLetterLinesLayout();
       setTimeout(layoutTracingWorksheet, 50);
       setTimeout(layoutTracingWorksheet, 250);
+      setTimeout(layoutTracingWorksheet, 700);
       if (isIosPrint()) prepareWorksheetPrintPdf();
     }
 
@@ -8745,6 +8959,18 @@
       // Grow to the notebook. No 1x cap, so a tall screen uses the space
       // above and below the paper. Wide screens stay limited by the height
       // so the whole sheet stays visible.
+      if (!(wrap.clientWidth > 10 && wrap.clientHeight > 10)) {
+        // v439: laid out before the page had a size (iPad landscape): try again next frame
+        if ((layoutTracingWorksheet._tries = (layoutTracingWorksheet._tries || 0) + 1) < 60) {
+          requestAnimationFrame(layoutTracingWorksheet);
+        }
+        return;
+      }
+      layoutTracingWorksheet._tries = 0;
+      if (!layoutTracingWorksheet._observed && window.ResizeObserver) {
+        layoutTracingWorksheet._observed = true;
+        new ResizeObserver(function () { if (tracingMode === 'worksheet') layoutTracingWorksheet(); }).observe(wrap);
+      }
       const scale = Math.min(wrap.clientWidth / sw, wrap.clientHeight / sh);
       const sheetIds = ['tracingWorksheetSheet', 'tracingCustomSheet'].concat(Object.keys(LETTER_SHEET_IDS).map(function (k) { return LETTER_SHEET_IDS[k]; }));
       sheetIds.forEach(function (id) {
@@ -8758,7 +8984,7 @@
     // The side arrows stay tappable with a hand because they sit above this layer.
     // Highlighter, same see-through paint as the SVG tab. 5% under the
     // 363 width (3.25 viewBox units).
-    const WORKSHEET_MARKER_UNITS = 3.0875;
+    const WORKSHEET_MARKER_UNITS = 2.3; // v444: thinner default pen (was 3.0875)
     const worksheetInkStore = {};
     let worksheetInkPointerId = null;
 
@@ -8768,7 +8994,19 @@
       return document.getElementById(id);
     }
 
+    // v441: on the custom page, the pen shrinks with the letters when extra rows are added
+    function customInkShrink() {
+      if (worksheetSheet !== 'custom' || !(customFitRows > 0)) return 1;
+      const chosen = (CUSTOM_ROW_PRESETS[customRowLayout] || CUSTOM_ROW_PRESETS['4']).scale;
+      const now = customPreset().scale;
+      return Math.max(0.35, Math.min(1, now / chosen));
+    }
+
     function worksheetInkWidth() {
+      return worksheetInkWidthBase() * customInkShrink();
+    }
+
+    function worksheetInkWidthBase() {
       const vbW = 183.67;
       const vbH = 210.408;
       const svg = document.getElementById('tracingWorksheetSvg');
@@ -8820,17 +9058,99 @@
       paintWorksheetInk();
     }
 
+    // v448: on the A-Z letter sheets the big guide letters at the top get a thick pen
+    // that fills their white path; the rows of small letters below keep the normal pen.
+    // One stroke that crosses the split line changes width there.
+    const WORKSHEET_GUIDE_PEN_MULT = 4;
+    let worksheetGuideSplitY = null;
+    function computeWorksheetGuideSplit() {
+      if (!LETTER_SHEET_PAGE[worksheetSheet]) return null;
+      const sheet = worksheetVisibleSheet();
+      if (!sheet || !sheet.offsetWidth) return null;
+      const svg = sheet.querySelector('svg.ws-letter-svg');
+      if (!svg) return null;
+      const sr = sheet.getBoundingClientRect();
+      const sc = sr.height / sheet.offsetHeight;
+      if (!(sc > 0)) return null;
+      let guideBottom = -Infinity, rowsTop = Infinity;
+      for (let i = 0; i < svg.children.length; i++) {
+        const c = svg.children[i];
+        const b = c.getBoundingClientRect();
+        if (b.height < 1 || b.width < 1) continue;
+        const top = (b.top - sr.top) / sc, bottom = (b.bottom - sr.top) / sc;
+        if (c.tagName.toLowerCase() === 'svg') guideBottom = Math.max(guideBottom, bottom);
+        else rowsTop = Math.min(rowsTop, top);
+      }
+      if (!isFinite(guideBottom) || !isFinite(rowsTop) || rowsTop < guideBottom) return null;
+      return (guideBottom + rowsTop) / 2;
+    }
+
     function paintWorksheetInk() {
       updateWorksheetInkButtons();
+      worksheetGuideSplitY = computeWorksheetGuideSplit();
       const canvas = document.getElementById('tracingWorksheetInk');
       if (!canvas || !canvas.width) return;
       const ctx = canvas.getContext('2d');
       const dpr = window.devicePixelRatio || 1;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       const strokes = worksheetInkStore[worksheetSheet] || [];
       const w = worksheetInkWidth();
-      strokes.forEach(function (stroke) {
+      const active = worksheetInkStore._active;
+      // v442: finished strokes are drawn once into a cache, so a page full of
+      // writing does not slow down the next stroke
+      const done = active ? strokes.filter(function (s) { return s !== active; }) : strokes;
+      const key = worksheetSheet + '|' + canvas.width + 'x' + canvas.height + '|' + w.toFixed(3) + '|' + dpr + '|' + (worksheetGuideSplitY == null ? '' : worksheetGuideSplitY.toFixed(1));
+      let cache = paintWorksheetInk._cache;
+      if (!cache || cache.key !== key || cache.count !== done.length || cache.last !== done[done.length - 1]) {
+        if (!cache) cache = paintWorksheetInk._cache = { canvas: document.createElement('canvas') };
+        const cc = cache.canvas;
+        if (cc.width !== canvas.width || cc.height !== canvas.height) { cc.width = canvas.width; cc.height = canvas.height; }
+        const cctx = cc.getContext('2d');
+        cctx.setTransform(1, 0, 0, 1, 0, 0);
+        cctx.clearRect(0, 0, cc.width, cc.height);
+        cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        done.forEach(function (s) { drawWorksheetStroke(cctx, s, w); });
+        cache.key = key;
+        cache.count = done.length;
+        cache.last = done[done.length - 1];
+      }
+      ctx.drawImage(cache.canvas, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (active) drawWorksheetStroke(ctx, active, w);
+    }
+
+    function requestWorksheetInkPaint() {
+      if (requestWorksheetInkPaint._raf) return;
+      requestWorksheetInkPaint._raf = requestAnimationFrame(function () {
+        requestWorksheetInkPaint._raf = 0;
+        paintWorksheetInk();
+      });
+    }
+
+    function drawWorksheetStroke(ctx, stroke, w) {
+      const split = worksheetGuideSplitY;
+      if (split != null) {
+        const big = 1e5;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-big, -big, 2 * big, big + split);
+        ctx.clip();
+        drawWorksheetStrokePlain(ctx, stroke, w * WORKSHEET_GUIDE_PEN_MULT);
+        ctx.restore();
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-big, split, 2 * big, big);
+        ctx.clip();
+        drawWorksheetStrokePlain(ctx, stroke, w);
+        ctx.restore();
+        return;
+      }
+      drawWorksheetStrokePlain(ctx, stroke, w);
+    }
+
+    function drawWorksheetStrokePlain(ctx, stroke, w) {
+      [stroke].forEach(function (stroke) {
         const pts = stroke && stroke.points;
         if (!pts || !pts.length) return;
         ctx.save();
@@ -8930,7 +9250,7 @@
         if (pt) stroke.points.push(pt);
       }
       e.preventDefault();
-      paintWorksheetInk();
+      requestWorksheetInkPaint();
     }
 
     function onWorksheetInkUp(e) {
@@ -8953,16 +9273,18 @@
       canvas.addEventListener('pointermove', onWorksheetInkMove, { passive: false });
       canvas.addEventListener('pointerup', onWorksheetInkUp, { passive: false });
       canvas.addEventListener('pointercancel', onWorksheetInkUp, { passive: false });
+      // v442: the Pencil's touches are cancelled too (pointer events still draw),
+      // so Safari never waits to see if it is a long press or double tap
       canvas.addEventListener('touchstart', function (ev) {
         if (tracingMode !== 'worksheet') return;
-        const t = ev.touches && ev.touches[0];
-        if (t && t.touchType === 'stylus') return;
         ev.preventDefault();
       }, { passive: false });
       canvas.addEventListener('touchmove', function (ev) {
         if (tracingMode !== 'worksheet') return;
-        const t = ev.touches && ev.touches[0];
-        if (t && t.touchType === 'stylus') return;
+        ev.preventDefault();
+      }, { passive: false });
+      canvas.addEventListener('touchend', function (ev) {
+        if (tracingMode !== 'worksheet') return;
         ev.preventDefault();
       }, { passive: false });
       if (wrap) {
@@ -9063,7 +9385,7 @@
     };
 
     function worksheetWheelItems() {
-      const items = [{ id: 'custom', label: 'Custom' }, { id: 'alphabet', label: 'Alphabet' }];
+      const items = [{ id: 'blank', label: 'Blank' }, { id: 'custom', label: 'Custom' }, { id: 'alphabet', label: 'Alphabet' }];
       Object.keys(LETTER_SHEET_PAGE).forEach(function (id) {
         const L = id === 'letter' ? 'A' : id.slice(7).toUpperCase();
         items.push({ id: id, label: L + ' ' + L.toLowerCase() });
@@ -9077,7 +9399,27 @@
       if (typeof updateWheelDisplay === 'function') updateWheelDisplay();
     }
 
+    function worksheetSheetId() {
+      return (worksheetSheet === 'custom' && customBlank) ? 'blank' : worksheetSheet;
+    }
+
     function setWorksheetSheet(which) {
+      // Blank and Custom share one page; each keeps its own pen marks
+      const wasId = worksheetSheetId();
+      const wantBlank = which === 'blank';
+      if (wantBlank) which = 'custom';
+      if (which === 'custom' && wasId !== (wantBlank ? 'blank' : 'custom') && (wasId === 'blank' || wasId === 'custom')) {
+        const keep = worksheetInkStore.custom || [];
+        worksheetInkStore.custom = worksheetInkStore._otherCustom || [];
+        worksheetInkStore._otherCustom = keep;
+        worksheetInkStore._active = null;
+        worksheetInkPointerId = null;
+      } else if (which === 'custom' && wasId !== 'blank' && wasId !== 'custom' && customBlank !== wantBlank) {
+        const keep = worksheetInkStore.custom || [];
+        worksheetInkStore.custom = worksheetInkStore._otherCustom || [];
+        worksheetInkStore._otherCustom = keep;
+      }
+      if (which === 'custom') customBlank = wantBlank;
       worksheetSheet = (which === 'custom' || LETTER_SHEET_PAGE[which]) ? which : 'alphabet';
       if (LETTER_SHEET_PAGE[worksheetSheet]) ensureLetterSheet(worksheetSheet);
       const page = document.getElementById('tracingPage');
@@ -9139,6 +9481,8 @@
       for (let si = 0; si < sampleNodes.length; si++) {
         if (sampleNodes[si].parentNode) sampleNodes[si].parentNode.removeChild(sampleNodes[si]);
       }
+      const bandNode = clone.querySelector('#customRowBands');
+      if (bandNode && bandNode.parentNode) bandNode.parentNode.removeChild(bandNode);
       clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
       const vb = svg.viewBox && svg.viewBox.baseVal;
       const vbW = vb && vb.width ? vb.width : 197.6028;
@@ -9677,7 +10021,7 @@
       if (listLen <= 0) return;
       if (tracingMode === 'worksheet') {
         const items = worksheetWheelItems();
-        const found = items.findIndex(function (x) { return x.id === worksheetSheet; });
+        const found = items.findIndex(function (x) { return x.id === worksheetSheetId(); });
         wheelPendingIndex = found < 0 ? 0 : found;
       } else {
         wheelPendingIndex = usesAlphabetList() ? alphabetIndex : tracingWordIndex;
